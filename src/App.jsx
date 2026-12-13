@@ -76,12 +76,29 @@ async function requestBillingHistory(user) {
 
   const idToken = await user.getIdToken();
   const response = await fetch('/api/billing-history', {
-    headers: { Authorization: `Bearer ${idToken}` },
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+      Accept: 'application/json',
+    },
   });
-  const result = await response.json();
-  if (!response.ok || !result || !Array.isArray(result.records)) {
-    throw new Error(result?.error || 'Could not load billing history. Please retry.');
+
+  const responseText = await response.text();
+  let result;
+
+  try {
+    result = JSON.parse(responseText);
+  } catch {
+    throw new Error(
+      `Billing history returned an invalid response (HTTP ${response.status}). Check the API deployment and server logs.`
+    );
   }
+
+  if (!response.ok || !result || !Array.isArray(result.records)) {
+    throw new Error(
+      result?.error || `Could not load billing history (HTTP ${response.status}).`
+    );
+  }
+
   return result.records;
 }
 
