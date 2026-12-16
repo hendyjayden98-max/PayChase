@@ -1,4 +1,4 @@
-﻿
+
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import './App.css';
 import { useAuth } from './auth/AuthContext.js';
@@ -29,6 +29,7 @@ const NAVIGATION_ICONS = {
   Expenses: 'M6 3h12v18l-6-3.5L6 21z M9 8h6 M9 12h6',
   Reports: 'M4 20V12 M10 20V5 M16 20V9 M22 20V3 M2 20h21',
   Subscription: 'M12 2.5l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.1l6.2-.9z',
+  Music: 'M9 18V5l12-2v13 M9 9l12-2 M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   Settings: 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z M19.4 13.5a7.7 7.7 0 0 0 0-3l1.6-1.2-1.8-3.1-1.9.7a7.4 7.4 0 0 0-2.6-1.5L14.4 3h-3.6l-.3 2.4A7.4 7.4 0 0 0 7.9 7l-1.9-.7-1.8 3.1 1.6 1.2a7.7 7.7 0 0 0 0 3l-1.6 1.2L6 18l1.9-.7a7.4 7.4 0 0 0 2.6 1.5l.3 2.2h3.6l.3-2.2a7.4 7.4 0 0 0 2.6-1.5l1.9.7 1.8-3.1z'
 };
 
@@ -775,6 +776,7 @@ const menu = [
   'Payments',
   'Expenses',
   'Reports',
+  'Music',
   'Subscription',
   'Settings'
 ];
@@ -1205,10 +1207,30 @@ const menu = [
 
   if (dataLoading) {
     return (
-      <div className="auth-screen">
-        <section className="auth-card data-state">
-          <p className="auth-brand">PayChase</p>
-          <p className="auth-status">Loading your customer data...</p>
+      <div className="pc-loading-screen">
+        <section className="pc-loading-card" role="status" aria-live="polite">
+          <div className="pc-loading-brand">
+            <span className="pc-loading-brand-mark" aria-hidden="true">P</span>
+            <span>PAYCHASE</span>
+          </div>
+
+          <div className="pc-loading-visual" aria-hidden="true">
+            <div className="pc-loading-orbit pc-loading-orbit-outer"></div>
+            <div className="pc-loading-orbit pc-loading-orbit-inner"></div>
+            <div className="pc-loading-core">
+              <span className="pc-loading-core-mark">P</span>
+            </div>
+          </div>
+
+          <p className="pc-loading-eyebrow">SECURE WORKSPACE</p>
+          <h1 className="pc-loading-heading">Preparing your workspace</h1>
+          <p className="pc-loading-description">Loading your customer data...</p>
+
+          <div className="pc-loading-progress" aria-hidden="true">
+            <span></span>
+          </div>
+
+          <p className="pc-loading-footnote">Please wait while PayChase gets everything ready.</p>
         </section>
       </div>
     );
@@ -1444,6 +1466,23 @@ const menu = [
     {(() => {
       const now = new Date();
 
+      const dailyQuotes = [
+        { text: "Small steps, taken with purpose, create remarkable things.", author: "DAILY INSPIRATION" },
+        { text: "Build with patience. Grow with purpose.", author: "DAILY INSPIRATION" },
+        { text: "Your future is shaped by what you create today.", author: "DAILY INSPIRATION" },
+        { text: "Great ambitions begin with consistent action.", author: "DAILY INSPIRATION" },
+        { text: "Progress is the quiet art of never giving up.", author: "DAILY INSPIRATION" },
+        { text: "Turn your vision into something real.", author: "DAILY INSPIRATION" },
+        { text: "Excellence is built one thoughtful decision at a time.", author: "DAILY INSPIRATION" }
+      ];
+
+      const dayOfYear = Math.floor(
+        (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) -
+         Date.UTC(now.getFullYear(), 0, 0)) / 86400000
+      );
+
+      const dailyQuote = dailyQuotes[dayOfYear % dailyQuotes.length];
+
       const months = Array.from({ length: 6 }, (_, index) => {
         const date = new Date(
           now.getFullYear(),
@@ -1581,136 +1620,190 @@ const menu = [
     <p>Your business at a glance.</p>
   </div>
   <div className="midnight-header-tools">
-    <div className="midnight-header-date">
-      <span>LOCAL DATE</span>
-      <strong>{now.toLocaleDateString(undefined, {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      })}</strong>
+    <div className="midnight-header-date pc-elegant-date">
+      <span className="pc-date-eyebrow">TODAY'S EDITION</span>
+      <strong className="pc-date-main">
+        {now.toLocaleDateString(undefined, {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        })}
+      </strong>
+      <div className="pc-date-ornament" aria-hidden="true">
+        <span></span>
+        <i></i>
+        <span></span>
+      </div>
+      <p className="pc-daily-inspiration">
+        “{dailyQuote.text}”
+      </p>
+      <span className="pc-quote-author">
+        {dailyQuote.author}
+      </span>
     </div>
-    <div className={`paychase-premium-music-player${dashboardMusicEnabled ? ' is-playing' : ''}`}>
-      <div className="premium-player-art" aria-hidden="true">
-        <span className="premium-player-disc">
-          <svg className="premium-player-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 18V5l12-2v13" />
-            <circle cx="6" cy="18" r="3" />
-            <circle cx="18" cy="16" r="3" />
-          </svg>
-        </span>
-        <span className="premium-player-orbit"></span>
-      </div>
 
-      <div className="premium-player-track">
-        <span className="premium-player-kicker">PAYCHASE SOUND EXPERIENCE</span>
-        <strong>{DASHBOARD_MUSIC_TRACKS[selectedMusicTrack].title}</strong>
-        <span className="premium-player-subtitle">
-          {dashboardMusicEnabled ? 'NOW PLAYING ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· INSTRUMENTAL' : 'READY TO PLAY ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· INSTRUMENTAL'}
-        </span>
-
-        <div
-          className="premium-player-visualizer"
-          aria-hidden="true"
-        >
-          {Array.from({ length: 32 }, (_, index) => (
-            <span
-              key={index}
-              ref={element => {
-                visualizerBarsRef.current[index] = element;
-              }}
-            />
-          ))}
-        </div>
-
-        <div className="premium-player-selector" aria-label="Choose music track">
-          {DASHBOARD_MUSIC_TRACKS.map((track, index) => (
-            <button
-              key={track.src}
-              type="button"
-              className={`premium-track-button${selectedMusicTrack === index ? ' is-active' : ''}`}
-              onClick={() => selectDashboardMusicTrack(index)}
-              aria-pressed={selectedMusicTrack === index}
-              aria-label={`Play ${track.title}`}
-            >
-              {String(index + 1).padStart(2, '0')}
-            </button>
-          ))}
-        </div>
-
-        <div className="premium-player-progress">
-          <div className={`premium-player-spark-field${dashboardMusicEnabled ? ' is-active' : ''}`} aria-hidden="true">
-            {Array.from({ length: 48 }, (_, index) => (
-              <span
-                key={index}
-                style={{
-                  '--spark-left': `${(index * 37) % 100}%`,
-                  '--spark-size': `${1 + (index % 5)}px`,
-                  '--spark-duration': `${2.1 + (index % 8) * 0.24}s`,
-                  '--spark-delay': `${-(index % 19) * 0.21}s`,
-                  '--spark-drift': `${((index * 17) % 61) - 30}px`
-                }}
-              />
-            ))}
-          </div>
-          <span>{Math.floor(musicCurrentTime / 60)}:{String(Math.floor(musicCurrentTime % 60)).padStart(2, '0')}</span>
-          <input
-            type="range"
-            min="0"
-            max={musicDuration || 1}
-            step="1"
-            value={Math.min(musicCurrentTime, musicDuration || 0)}
-            onChange={event => {
-              const audio = dashboardMusicRef.current;
-              if (audio) {
-                audio.currentTime = Number(event.target.value);
-                setMusicCurrentTime(audio.currentTime);
-              }
-            }}
-            aria-label="Music playback position"
-          />
-          <span>{Math.floor(musicDuration / 60)}:{String(Math.floor(musicDuration % 60)).padStart(2, '0')}</span>
-        </div>
-      </div>
-
-      <button
-        type="button"
-        className="premium-player-play"
-        onClick={toggleDashboardMusic}
-        aria-pressed={dashboardMusicEnabled}
-        aria-label={dashboardMusicEnabled ? 'Pause background music' : 'Play background music'}
-      >
-        {dashboardMusicEnabled ? (
-          <svg className="premium-player-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <rect x="6" y="4" width="4" height="16" rx="1.2" fill="currentColor" />
-            <rect x="14" y="4" width="4" height="16" rx="1.2" fill="currentColor" />
-          </svg>
-        ) : (
-          <svg className="premium-player-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M7 4.8C7 4.05 7.83 3.59 8.47 3.99L19.1 10.7C19.7 11.08 19.7 11.92 19.1 12.3L8.47 19.01C7.83 19.41 7 18.95 7 18.2V4.8Z" fill="currentColor" />
-          </svg>
-        )}
-      </button>
-
-      <div className="premium-player-volume">
-        <span aria-hidden="true">&#9835;</span>
-        <input type="range" min="0" max="100"
-          step="1"
-          value={musicVolume}
-          onChange={event => {
-            const nextVolume = Number(event.target.value);
-            setMusicVolume(nextVolume);
-            playInteractionSound('music', 420 + (nextVolume / 100) * 520);
-            const audio = dashboardMusicRef.current;
-            if (audio) audio.volume = nextVolume / 100;
-          }}
-          aria-label="Music volume"
-        />
-        <span>{musicVolume}%</span>
-      </div>
-    </div>
   </div>
 </header>
+
+          <section className="pc-command-centre">
+            <div className="pc-command-atmosphere" aria-hidden="true">
+              <span className="pc-command-light pc-command-light-one"></span>
+              <span className="pc-command-light pc-command-light-two"></span>
+              <span className="pc-command-grid"></span>
+            </div>
+
+            <div className="pc-command-main">
+              <div className="pc-command-heading">
+                <span className="pc-command-eyebrow">
+                  PAYCHASE / INTELLIGENCE SYSTEM
+                </span>
+                <span className="pc-command-live">
+                  <i></i> CONNECTED TO YOUR DATA
+                </span>
+              </div>
+
+              <div className="pc-command-hero">
+                <div className="pc-command-orb-wrap" aria-hidden="true">
+                  <div className="pc-command-orb-ring pc-orb-ring-one"></div>
+                  <div className="pc-command-orb-ring pc-orb-ring-two"></div>
+                  <div className="pc-command-orb-ring pc-orb-ring-three"></div>
+                  <div className="pc-command-orb">
+                    <div className="pc-command-orb-inner">
+                      <svg viewBox="0 0 64 64" fill="none">
+                        <path d="M32 7 52 18.5V45.5L32 57 12 45.5V18.5L32 7Z"
+                          stroke="currentColor" strokeWidth="1.4"/>
+                        <path d="M22 39V25L42 25V39"
+                          stroke="currentColor" strokeWidth="2.2"
+                          strokeLinecap="round"/>
+                        <path d="M22 32H42M32 25V39"
+                          stroke="currentColor" strokeWidth="1.5"
+                          strokeLinecap="round"/>
+                      </svg>
+                      <span>PAYCHASE</span>
+                    </div>
+                  </div>
+                  <span className="pc-orb-satellite pc-orb-satellite-one"></span>
+                  <span className="pc-orb-satellite pc-orb-satellite-two"></span>
+                </div>
+
+                <div className="pc-command-intro">
+                  <span className="pc-command-overline">YOUR BUSINESS. ONE VIEW.</span>
+                  <h3>Command<br/><em>Centre.</em></h3>
+                  <p>
+                    Your financial world, brought together.
+                    Monitor your business performance and move
+                    through your work from one central place.
+                  </p>
+                  <div className="pc-command-date">
+                    <span className="pc-command-date-dot"></span>
+                    {now.toLocaleDateString(undefined, {
+                      weekday: 'long',
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric'
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="pc-command-divider"></div>
+
+              <div className="pc-command-stats">
+                <article className="pc-command-stat">
+                  <span className="pc-command-stat-label">MONEY RECEIVED</span>
+                  <strong>{formatMetricCurrency(revenue)}</strong>
+                  <small>Recorded net receipts</small>
+                  <span className="pc-command-stat-icon">↗</span>
+                </article>
+
+                <article className="pc-command-stat">
+                  <span className="pc-command-stat-label">OUTSTANDING</span>
+                  <strong>{formatMetricCurrency(outstanding)}</strong>
+                  <small>Unpaid invoice balance</small>
+                  <span className="pc-command-stat-icon">◈</span>
+                </article>
+
+                <article className="pc-command-stat">
+                  <span className="pc-command-stat-label">EXPENSES</span>
+                  <strong>{formatMetricCurrency(totalExpenses)}</strong>
+                  <small>Recorded expenses</small>
+                  <span className="pc-command-stat-icon">⌁</span>
+                </article>
+
+                <article className="pc-command-stat">
+                  <span className="pc-command-stat-label">CLIENTS</span>
+                  <strong>{clients.length.toLocaleString()}</strong>
+                  <small>Saved client records</small>
+                  <span className="pc-command-stat-icon">◎</span>
+                </article>
+              </div>
+            </div>
+
+            <aside className="pc-command-side">
+              <div className="pc-command-side-heading">
+                <div>
+                  <span className="pc-command-eyebrow">BUSINESS FEED</span>
+                  <h4>Recent activity</h4>
+                </div>
+                <span className="pc-command-feed-icon">✦</span>
+              </div>
+
+              <div className="pc-command-feed">
+                {activity.length === 0 ? (
+                  <div className="pc-command-feed-empty">
+                    <span>✧</span>
+                    <strong>Your activity starts here.</strong>
+                    <p>New payments, expenses and invoices will appear here.</p>
+                  </div>
+                ) : (
+                  activity.slice(0, 3).map((item, index) => (
+                    <button
+                      type="button"
+                      key={`${item.type}-${item.id || index}`}
+                      className="pc-command-feed-item"
+                      onClick={() => changePage(item.page)}
+                    >
+                      <span className="pc-command-feed-symbol">
+                        {item.type === 'Payment' ? '↗' :
+                          item.type === 'Expense' ? '−' : '▤'}
+                      </span>
+                      <span className="pc-command-feed-copy">
+                        <strong>{item.title}</strong>
+                        <small>
+                          {item.type} · {new Date(item.date).toLocaleDateString()}
+                        </small>
+                      </span>
+                      <span className="pc-command-feed-amount">
+                        {Number.isFinite(item.amount)
+                          ? formatCurrency(item.amount)
+                          : '—'}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+
+              <div className="pc-command-side-divider"></div>
+
+              <span className="pc-command-eyebrow">QUICK ACCESS</span>
+
+              <div className="pc-command-shortcuts">
+                <button type="button" onClick={openNewInvoiceFromDashboard}>
+                  <span>＋</span> Create invoice <b>↗</b>
+                </button>
+                <button type="button" onClick={() => changePage('Payments')}>
+                  <span>◈</span> Payments <b>↗</b>
+                </button>
+                <button type="button" onClick={() => changePage('Reports')}>
+                  <span>▥</span> Financial reports <b>↗</b>
+                </button>
+                <button type="button" onClick={() => changePage('Clients')}>
+                  <span>◎</span> Manage clients <b>↗</b>
+                </button>
+              </div>
+            </aside>
+          </section>
 
           <section className="midnight-search-panel">
             <span className="midnight-search-icon" aria-hidden="true">
@@ -2752,156 +2845,371 @@ const menu = [
           </div>
         )}
         {activePage === 'Reports' && (() => {
-  const paid = Number(financialMetrics.invoices?.paidCount || 0);
-  const total = Number(invoices?.length || 0);
-  const unpaid = Math.max(0, total - paid);
-  const percent = total ? Math.round(paid / total * 100) : 0;
-  const expensePercent = revenue > 0 ? Math.min(100, Math.round(totalExpenses / revenue * 100)) : 0;
-  const cashDifference = Number(revenue || 0) - Number(totalExpenses || 0);
+          const paid = Number(financialMetrics.invoices?.paidCount ?? 0);
+          const total = Number(invoices?.length ?? 0);
+          const safePaid = Math.max(0, Math.min(total, paid));
+          const unpaid = Math.max(0, total - safePaid);
+          const paidPercent = total > 0 ? Math.round((safePaid / total) * 100) : 0;
 
-  return (
-    <div className="page reports-page reports-v2">
-      <header className="r2-header">
-        <div>
-          <div className="r2-overline">PAYCHASE <span>/</span> INTELLIGENCE</div>
-          <h1>Financial <em>Overview.</em></h1>
-          <p>Your business performance. One clear picture.</p>
-        </div>
-        <div className="r2-status"><i /> LIVE ACCOUNT OVERVIEW</div>
-      </header>
+          const hasRevenue = revenue !== null && revenue !== undefined && Number.isFinite(Number(revenue));
+          const hasExpenses = totalExpenses !== null && totalExpenses !== undefined && Number.isFinite(Number(totalExpenses));
+          const hasNetPosition = hasRevenue && hasExpenses;
 
-      <div className="r2-title-row">
-        <div><small>01 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â YOUR NUMBERS</small><h2>Performance at a glance</h2></div>
-        <span>FINANCIAL SUMMARY</span>
-      </div>
+          const revenueValue = hasRevenue ? Number(revenue) : null;
+          const expenseValue = hasExpenses ? Number(totalExpenses) : null;
+          const netPosition = hasNetPosition ? revenueValue - expenseValue : null;
 
-      <section className="r2-metrics">
-        <article className="r2-metric r2-main-metric">
-          <span>TOTAL REVENUE</span>
-          <strong>{formatMetricCurrency(revenue)}</strong>
-          <small>Recorded revenue</small>
-          <b className="r2-watermark r2-icon-revenue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 18V9m5 9V5m5 13v-6m5 6V3M2 21h20"/></svg></b>
-        </article>
-        <article className="r2-metric">
-          <span>OUTSTANDING</span>
-          <strong>{formatMetricCurrency(outstanding)}</strong>
-          <small>Awaiting payment</small>
-          <b className="r2-watermark r2-icon-outstanding"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></b>
-        </article>
-        <article className="r2-metric">
-          <span>PAID INVOICES</span>
-          <strong>{paid}</strong>
-          <small>Marked as paid</small>
-          <b className="r2-watermark r2-icon-paid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></b>
-        </article>
-        <article className="r2-metric">
-          <span>TOTAL INVOICES</span>
-          <strong>{total}</strong>
-          <small>Created invoices</small>
-          <b className="r2-watermark r2-icon-invoices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg></b>
-        </article>
-        <article className="r2-metric">
-          <span>TOTAL EXPENSES</span>
-          <strong>{formatMetricCurrency(totalExpenses)}</strong>
-          <small>Recorded spending</small>
-          <b className="r2-watermark r2-icon-expenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 7h16v13H4zM8 7V4h8v3"/><path d="M8 13h8"/></svg></b>
-        </article>
-        <article className="r2-metric">
-          <span>PAID INVOICE VALUE</span>
-          <strong>{formatMetricCurrency(paidInvoiceValue)}</strong>
-          <small>Value of paid invoices</small>
-          <b className="r2-watermark r2-icon-value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3 21 12 12 21 3 12z"/><path d="M8 12h8"/></svg></b>
-        </article>
-      </section>
+          const comparisonMax = Math.max(
+            hasRevenue ? Math.max(0, revenueValue) : 0,
+            hasExpenses ? Math.max(0, expenseValue) : 0,
+            1
+          );
 
-      <div className="r2-title-row">
-        <div><small>02 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â VISUAL ANALYTICS</small><h2>Understand your business</h2></div>
-        <span>DATA VISUALISATION</span>
-      </div>
+          const revenueWidth = hasRevenue ? Math.max(0, (Math.max(0, revenueValue) / comparisonMax) * 100) : 0;
+          const expenseWidth = hasExpenses ? Math.max(0, (Math.max(0, expenseValue) / comparisonMax) * 100) : 0;
 
-      <section className="r2-charts">
-        <article className="r2-chart-card">
-          <div className="r2-card-heading">
-            <div><small>INVOICE ANALYSIS</small><h3>Payment distribution</h3></div>
-            <span>01</span>
-          </div>
-          <div className="r2-chart-content">
-            <div className="r2-ring" style={{ '--r2-progress': `${percent}%` }}>
-              <div><strong>{percent}%</strong><small>PAID</small></div>
+          const expenseShare = hasRevenue && hasExpenses && revenueValue > 0
+            ? Math.min(100, Math.max(0, Math.round((expenseValue / revenueValue) * 100)))
+            : 0;
+
+          const paymentCount = Array.isArray(payments) ? payments.length : 0;
+          const expenseCount = Array.isArray(expenses) ? expenses.length : 0;
+          const clientCount = Array.isArray(clients) ? clients.length : 0;
+
+          const money = (value) => (
+            value === null || value === undefined || !Number.isFinite(Number(value))
+              ? 'Unavailable'
+              : formatMetricCurrency(Number(value))
+          );
+
+          return (
+            <div className="page reports-page reports-v3">
+              <header className="r3-hero r3-hero-premium">
+                <div className="r3-hero-copy">
+                  <div className="r3-hero-topline">
+                    <div className="r3-eyebrow">
+                      <span className="r3-eyebrow-line" />
+                      PAYCHASE <span className="r3-hero-slash">/</span> FINANCIAL INTELLIGENCE
+                    </div>
+                    <div className="r3-live">
+                      <span className="r3-live-dot" />
+                      ACCOUNT OVERVIEW
+                    </div>
+                  </div>
+
+                  <div className="r3-hero-kicker">THE FINANCIAL COMMAND CENTRE</div>
+
+                  <h1>
+                    Business clarity.
+                    <br />
+                    <em>Beautifully presented.</em>
+                  </h1>
+
+                  <p>Every number. Every insight. One clear view of your business.</p>
+
+                  <div className="r3-hero-bottomline">
+                    <span>
+                      <i className="r3-hero-mini-dot" />
+                      A CLEARER VIEW OF YOUR BUSINESS
+                    </span>
+                    <span className="r3-hero-est">PAYCHASE / PRECISION IN EVERY DETAIL</span>
+                  </div>
+                </div>
+
+                <div className="r3-hero-side" aria-hidden="true">
+                  <div className="r3-side-glow" />
+
+                  <div className="r3-orbit r3-orbit-outer">
+                    <span className="r3-orbit-node r3-node-one" />
+                    <span className="r3-orbit-node r3-node-two" />
+                  </div>
+
+                  <div className="r3-orbit r3-orbit-middle">
+                    <span className="r3-orbit-node r3-node-three" />
+                  </div>
+
+                  <div className="r3-orbit r3-orbit-inner">
+                    <span className="r3-orbit-particle" />
+                  </div>
+
+                  <div className="r3-emblem-core">
+                    <div className="r3-emblem-inner-ring" />
+                    <div className="r3-star-wrap">
+                      <svg className="r3-emblem-star" viewBox="0 0 160 160">
+                        <path d="M80 13 L96 64 L147 80 L96 96 L80 147 L64 96 L13 80 L64 64 Z" />
+                        <path className="r3-star-highlight" d="M80 13 L96 64 L80 80 L64 64 Z" />
+                      </svg>
+                      <span className="r3-star-sparkle r3-sparkle-one" />
+                      <span className="r3-star-sparkle r3-sparkle-two" />
+                      <span className="r3-star-sparkle r3-sparkle-three" />
+                    </div>
+                  </div>
+
+                  <div className="r3-side-label r3-side-label-top">
+                    FINANCIAL PRECISION
+                  </div>
+                  <div className="r3-side-label r3-side-label-bottom">
+                    CLARITY · CONTROL · CONFIDENCE
+                  </div>
+                  <div className="r3-hero-corner">PC / 01</div>
+                </div>
+              </header>
+
+              <section className="r3-section">
+                <div className="r3-section-heading">
+                  <div>
+                    <span className="r3-section-index">01 / THE BIG PICTURE</span>
+                    <h2>Executive overview</h2>
+                    <p>Your key numbers, gathered in one place.</p>
+                  </div>
+                  <span className="r3-section-meta">LIVE ACCOUNT DATA</span>
+                </div>
+
+                <div className="r3-kpi-grid">
+                  <article className="r3-kpi r3-kpi-featured">
+                    <div className="r3-kpi-top">
+                      <span>RECORDED REVENUE</span>
+                      <span className="r3-kpi-icon">↗</span>
+                    </div>
+                    <strong>{money(revenue)}</strong>
+                    <small>Net receipts recorded in your account</small>
+                    <div className="r3-kpi-accent" />
+                  </article>
+
+                  <article className="r3-kpi">
+                    <div className="r3-kpi-top">
+                      <span>OUTSTANDING</span>
+                      <span className="r3-kpi-icon">◷</span>
+                    </div>
+                    <strong>{money(outstanding)}</strong>
+                    <small>Invoice balance awaiting payment</small>
+                  </article>
+
+                  <article className="r3-kpi">
+                    <div className="r3-kpi-top">
+                      <span>RECORDED EXPENSES</span>
+                      <span className="r3-kpi-icon">↘</span>
+                    </div>
+                    <strong>{money(totalExpenses)}</strong>
+                    <small>Expenses recorded in your account</small>
+                  </article>
+
+                  <article className="r3-kpi">
+                    <div className="r3-kpi-top">
+                      <span>PAID INVOICES</span>
+                      <span className="r3-kpi-icon">✓</span>
+                    </div>
+                    <strong>{safePaid}</strong>
+                    <small>Invoices currently marked as paid</small>
+                  </article>
+
+                  <article className="r3-kpi">
+                    <div className="r3-kpi-top">
+                      <span>TOTAL INVOICES</span>
+                      <span className="r3-kpi-icon">▤</span>
+                    </div>
+                    <strong>{total}</strong>
+                    <small>Invoices in your account</small>
+                  </article>
+
+                  <article className="r3-kpi">
+                    <div className="r3-kpi-top">
+                      <span>PAID INVOICE VALUE</span>
+                      <span className="r3-kpi-icon">◆</span>
+                    </div>
+                    <strong>{money(paidInvoiceValue)}</strong>
+                    <small>Value of invoices recorded as paid</small>
+                  </article>
+                </div>
+              </section>
+
+              <section className="r3-section">
+                <div className="r3-section-heading">
+                  <div>
+                    <span className="r3-section-index">02 / VISUAL ANALYTICS</span>
+                    <h2>Understand the numbers</h2>
+                    <p>Visual summaries based on the records currently available.</p>
+                  </div>
+                  <span className="r3-section-meta">DATA VISUALISATION</span>
+                </div>
+
+                <div className="r3-analytics-grid">
+                  <article className="r3-panel r3-invoice-panel">
+                    <div className="r3-panel-heading">
+                      <div>
+                        <span className="r3-panel-label">INVOICE PERFORMANCE</span>
+                        <h3>Payment distribution</h3>
+                      </div>
+                      <span className="r3-panel-number">01</span>
+                    </div>
+
+                    {total > 0 ? (
+                      <div className="r3-donut-layout">
+                        <div
+                          className="r3-donut"
+                          style={{ '--r3-paid': `${paidPercent}%` }}
+                          role="img"
+                          aria-label={`${paidPercent}% of invoices are marked as paid`}
+                        >
+                          <div className="r3-donut-inner">
+                            <strong>{paidPercent}%</strong>
+                            <span>PAID</span>
+                          </div>
+                        </div>
+                        <div className="r3-legend">
+                          <div className="r3-legend-item">
+                            <span className="r3-legend-dot r3-dot-gold" />
+                            <span>Paid invoices</span>
+                            <strong>{safePaid}</strong>
+                          </div>
+                          <div className="r3-legend-item">
+                            <span className="r3-legend-dot r3-dot-muted" />
+                            <span>Other invoices</span>
+                            <strong>{unpaid}</strong>
+                          </div>
+                          <div className="r3-legend-divider" />
+                          <div className="r3-legend-total">
+                            <span>Total invoices</span>
+                            <strong>{total}</strong>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="r3-empty-chart">
+                        <span>◌</span>
+                        <strong>No invoice data yet</strong>
+                        <p>Create an invoice to see your payment distribution.</p>
+                      </div>
+                    )}
+
+                    <div className="r3-panel-foot">
+                      Based on invoices currently recorded in your account.
+                    </div>
+                  </article>
+
+                  <article className="r3-panel r3-financial-panel">
+                    <div className="r3-panel-heading">
+                      <div>
+                        <span className="r3-panel-label">FINANCIAL COMPARISON</span>
+                        <h3>Revenue vs expenses</h3>
+                      </div>
+                      <span className="r3-panel-number">02</span>
+                    </div>
+
+                    <div className="r3-comparison">
+                      <div className="r3-comparison-row">
+                        <div className="r3-comparison-label">
+                          <span>Revenue</span>
+                          <strong>{money(revenue)}</strong>
+                        </div>
+                        <div className="r3-track">
+                          <span className="r3-track-fill r3-track-revenue" style={{ width: `${revenueWidth}%` }} />
+                        </div>
+                      </div>
+
+                      <div className="r3-comparison-row">
+                        <div className="r3-comparison-label">
+                          <span>Expenses</span>
+                          <strong>{money(totalExpenses)}</strong>
+                        </div>
+                        <div className="r3-track">
+                          <span className="r3-track-fill r3-track-expenses" style={{ width: `${expenseWidth}%` }} />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="r3-net-card">
+                      <div>
+                        <span>REVENUE LESS RECORDED EXPENSES</span>
+                        <small>
+                          {hasNetPosition
+                            ? 'Calculated from the available lifetime totals'
+                            : 'Both revenue and expense totals are required'}
+                        </small>
+                      </div>
+                      <strong className={
+                        !hasNetPosition ? 'r3-net-unavailable' :
+                        netPosition < 0 ? 'r3-net-negative' : 'r3-net-positive'
+                      }>
+                        {money(netPosition)}
+                      </strong>
+                    </div>
+
+                    <div className="r3-panel-foot">
+                      This comparison uses lifetime totals, not a monthly trend.
+                    </div>
+                  </article>
+                </div>
+              </section>
+
+              <section className="r3-section">
+                <div className="r3-section-heading">
+                  <div>
+                    <span className="r3-section-index">03 / YOUR WORKSPACE</span>
+                    <h2>Everything within reach</h2>
+                    <p>Jump straight into the areas that keep your business moving.</p>
+                  </div>
+                  <span className="r3-section-meta">QUICK ACCESS</span>
+                </div>
+
+                <div className="r3-quick-grid">
+                  <button type="button" className="r3-quick-card" onClick={() => changePage('Invoices')}>
+                    <span className="r3-quick-icon">▤</span>
+                    <span className="r3-quick-copy">
+                      <strong>Invoices</strong>
+                      <small>{total} recorded invoices</small>
+                    </span>
+                    <span className="r3-quick-arrow">↗</span>
+                  </button>
+
+                  <button type="button" className="r3-quick-card" onClick={() => changePage('Clients')}>
+                    <span className="r3-quick-icon">♙</span>
+                    <span className="r3-quick-copy">
+                      <strong>Clients</strong>
+                      <small>{clientCount} clients in your account</small>
+                    </span>
+                    <span className="r3-quick-arrow">↗</span>
+                  </button>
+
+                  <button type="button" className="r3-quick-card" onClick={() => changePage('Payments')}>
+                    <span className="r3-quick-icon">⇄</span>
+                    <span className="r3-quick-copy">
+                      <strong>Payments</strong>
+                      <small>{paymentCount} recorded payment entries</small>
+                    </span>
+                    <span className="r3-quick-arrow">↗</span>
+                  </button>
+
+                  <button type="button" className="r3-quick-card" onClick={() => changePage('Expenses')}>
+                    <span className="r3-quick-icon">↘</span>
+                    <span className="r3-quick-copy">
+                      <strong>Expenses</strong>
+                      <small>{expenseCount} recorded expense entries</small>
+                    </span>
+                    <span className="r3-quick-arrow">↗</span>
+                  </button>
+                </div>
+              </section>
+
+              <section className="r3-section r3-integrity">
+                <div className="r3-integrity-icon">i</div>
+                <div>
+                  <strong>Reports built from your account records</strong>
+                  <p>
+                    Figures reflect the information currently stored in PayChase.
+                    Historical graphs and category breakdowns will only appear when
+                    the underlying records contain reliable dates and category data.
+                  </p>
+                </div>
+              </section>
+
+              <footer className="r3-footer">
+                <span>PAYCHASE / FINANCIAL INTELLIGENCE</span>
+                <span>CLARITY IN EVERY NUMBER</span>
+              </footer>
             </div>
-            <div className="r2-legend">
-              <p><i className="r2-gold-dot" />Paid invoices <b>{paid}</b></p>
-              <p><i className="r2-grey-dot" />Other invoices <b>{unpaid}</b></p>
-              <hr />
-              <p className="r2-total-row">Total invoices <b>{total}</b></p>
-            </div>
-          </div>
-          <p className="r2-caption">Distribution of invoices currently recorded in your account.</p>
-        </article>
-
-        <article className="r2-chart-card">
-          <div className="r2-card-heading">
-            <div><small>FINANCIAL ANALYSIS</small><h3>Revenue vs expenses</h3></div>
-            <span>02</span>
-          </div>
-          <div className="r2-bar-group">
-            <div className="r2-bar-label"><span>Revenue</span><b>{formatMetricCurrency(revenue)}</b></div>
-            <div className="r2-bar"><i style={{width: revenue > 0 ? '100%' : '0%'}} /></div>
-          </div>
-          <div className="r2-bar-group">
-            <div className="r2-bar-label"><span>Expenses</span><b>{formatMetricCurrency(totalExpenses)}</b></div>
-            <div className="r2-bar r2-expense-bar"><i style={{width: `${expensePercent}%`}} /></div>
-          </div>
-          <div className="r2-net">
-            <span>REVENUE LESS RECORDED EXPENSES</span>
-            <strong>{formatMetricCurrency(cashDifference)}</strong>
-          </div>
-          <p className="r2-caption">A simple comparison of recorded revenue and expenses.</p>
-        </article>
-      </section>
-
-      <div className="r2-title-row">
-        <div><small>03 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â QUICK ACCESS</small><h2>Explore your workspace</h2></div>
-        <span>GO TO A SECTION</span>
-      </div>
-
-      <section className="r2-navigation">
-  <button type="button" onClick={() => changePage('Invoices')}>
-    <span className="r2-nav-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/>
-      </svg>
-    </span>
-    <span className="r2-nav-copy"><strong>Invoices</strong><small>Manage and review invoices</small></span>
-    <span className="r2-nav-arrow">ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â€</span>
-  </button>
-  <button type="button" onClick={() => changePage('Payments')}>
-    <span className="r2-nav-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M7 15h4M16 15h2"/>
-      </svg>
-    </span>
-    <span className="r2-nav-copy"><strong>Payments</strong><small>View your payment records</small></span>
-    <span className="r2-nav-arrow">ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â€</span>
-  </button>
-  <button type="button" onClick={() => changePage('Expenses')}>
-    <span className="r2-nav-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/>
-      </svg>
-    </span>
-    <span className="r2-nav-copy"><strong>Expenses</strong><small>Review business spending</small></span>
-    <span className="r2-nav-arrow">ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â€</span>
-  </button>
-</section>
-
-      <footer className="r2-footer">
-        <span>PAYCHASE FINANCIAL INTELLIGENCE</span>
-        <span>PRECISION IN EVERY DETAIL</span>
-      </footer>
-    </div>
-  );
-})()}
+          );
+        })()}
         {activePage === 'Subscription' && (
   <div className="page subscription-page">
     <div className="subscription-intro">
@@ -3301,6 +3609,202 @@ const menu = [
           </div>
         )}
 
+        {activePage === 'Music' && (
+          <section className="page music-page">
+            <header className="music-page-header">
+              <div>
+                <span className="music-eyebrow">PAYCHASE / SOUND EXPERIENCE</span>
+                <h2>Music Studio</h2>
+                <p>Your soundtrack. Your focus. Your space.</p>
+              </div>
+              <div className="music-live-indicator">
+                <span className={dashboardMusicEnabled ? 'music-live-dot active' : 'music-live-dot'} />
+                {dashboardMusicEnabled ? 'NOW PLAYING' : 'PLAYER READY'}
+              </div>
+            </header>
+
+            <div className={`music-studio-shell${dashboardMusicEnabled ? ' is-playing' : ''}`}>
+              <div className="music-orbit music-orbit-one" aria-hidden="true" />
+              <div className="music-orbit music-orbit-two" aria-hidden="true" />
+              <div className="music-gold-glow" aria-hidden="true" />
+
+              <div className="music-studio-glass">
+                <div className="music-studio-topline">
+                  <span>PAYCHASE AUDIO</span>
+                  <span>01 — 04</span>
+                </div>
+
+                <div className="music-record-art" aria-hidden="true">
+                  <div className="music-record-ring music-record-ring-one" />
+                  <div className="music-record-ring music-record-ring-two" />
+                  <div className="music-record-disc">
+                    <div className="music-record-center">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M9 18V5l12-2v13" />
+                        <circle cx="6" cy="18" r="3" />
+                        <circle cx="18" cy="16" r="3" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="music-now-playing">
+                  <span className="music-eyebrow">CURRENT SELECTION</span>
+                  <h3>{DASHBOARD_MUSIC_TRACKS[selectedMusicTrack].title}</h3>
+                  <p>PayChase instrumental collection</p>
+                </div>
+
+                <div className="music-live-visualizer" aria-label="Audio visualizer">
+                  {Array.from({ length: 32 }, (_, index) => (
+                    <span
+                      key={index}
+                      ref={element => {
+                        visualizerBarsRef.current[index] = element;
+                      }}
+                    />
+                  ))}
+                </div>
+
+                <div className="music-timeline">
+                  <span>{Math.floor(musicCurrentTime / 60)}:{String(Math.floor(musicCurrentTime % 60)).padStart(2, '0')}</span>
+                  <input
+                    type="range"
+                    min="0"
+                    max={musicDuration || 1}
+                    step="1"
+                    value={Math.min(musicCurrentTime, musicDuration || 0)}
+                    onChange={event => {
+                      const audio = dashboardMusicRef.current;
+                      if (audio) {
+                        audio.currentTime = Number(event.target.value);
+                        setMusicCurrentTime(audio.currentTime);
+                      }
+                    }}
+                    aria-label="Seek through current track"
+                  />
+                  <span>{Math.floor(musicDuration / 60)}:{String(Math.floor(musicDuration % 60)).padStart(2, '0')}</span>
+                </div>
+
+                <div className="music-main-controls">
+                  <button
+                    type="button"
+                    className="music-secondary-control"
+                    onClick={() => selectDashboardMusicTrack((selectedMusicTrack - 1 + DASHBOARD_MUSIC_TRACKS.length) % DASHBOARD_MUSIC_TRACKS.length)}
+                    aria-label="Previous track"
+                    title="Previous track"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M6 5v14 M19 6l-10 6 10 6z" />
+                    </svg>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="music-play-control"
+                    onClick={toggleDashboardMusic}
+                    aria-label={dashboardMusicEnabled ? 'Pause music' : 'Play music'}
+                    aria-pressed={dashboardMusicEnabled}
+                  >
+                    {dashboardMusicEnabled ? (
+                      <svg viewBox="0 0 24 24" fill="currentColor">
+                        <rect x="6" y="4" width="4" height="16" rx="1" />
+                        <rect x="14" y="4" width="4" height="16" rx="1" />
+                      </svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M7 4.8c0-.75.83-1.21 1.47-.81l10.63 6.71c.6.38.6 1.22 0 1.6L8.47 19.01C7.83 19.41 7 18.95 7 18.2V4.8z" />
+                      </svg>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="music-secondary-control"
+                    onClick={() => selectDashboardMusicTrack((selectedMusicTrack + 1) % DASHBOARD_MUSIC_TRACKS.length)}
+                    aria-label="Next track"
+                    title="Next track"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M18 5v14 M5 6l10 6-10 6z" />
+                    </svg>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="music-secondary-control music-shuffle-control"
+                    onClick={() => {
+                      let next = selectedMusicTrack;
+                      if (DASHBOARD_MUSIC_TRACKS.length > 1) {
+                        while (next === selectedMusicTrack) {
+                          next = Math.floor(Math.random() * DASHBOARD_MUSIC_TRACKS.length);
+                        }
+                      }
+                      selectDashboardMusicTrack(next);
+                    }}
+                    aria-label="Shuffle tracks"
+                    title="Shuffle"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M16 3h5v5 M4 20 21 3 M21 16v5h-5 M15 15l6 6 M4 4l5 5" />
+                    </svg>
+                  </button>
+                </div>
+
+                <div className="music-volume-row">
+                  <span>VOLUME</span>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value={musicVolume}
+                    onChange={event => {
+                      const nextVolume = Number(event.target.value);
+                      setMusicVolume(nextVolume);
+                      const audio = dashboardMusicRef.current;
+                      if (audio) audio.volume = nextVolume / 100;
+                    }}
+                    aria-label="Music volume"
+                  />
+                  <strong>{musicVolume}%</strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="music-library-heading">
+              <div>
+                <span className="music-eyebrow">YOUR COLLECTION</span>
+                <h3>Choose your atmosphere</h3>
+              </div>
+              <span>{DASHBOARD_MUSIC_TRACKS.length} TRACKS</span>
+            </div>
+
+            <div className="music-track-library">
+              {DASHBOARD_MUSIC_TRACKS.map((track, index) => (
+                <button
+                  type="button"
+                  key={track.src}
+                  className={`music-library-track${selectedMusicTrack === index ? ' selected' : ''}`}
+                  onClick={() => selectDashboardMusicTrack(index)}
+                  aria-pressed={selectedMusicTrack === index}
+                >
+                  <span className="music-track-number">
+                    {selectedMusicTrack === index && dashboardMusicEnabled ? (
+                      <span className="music-mini-bars"><i /><i /><i /></span>
+                    ) : String(index + 1).padStart(2, '0')}
+                  </span>
+                  <span className="music-track-details">
+                    <strong>{track.title}</strong>
+                    <small>PAYCHASE ORIGINAL SOUND</small>
+                  </span>
+                  <span className="music-track-action">
+                    {selectedMusicTrack === index && dashboardMusicEnabled ? 'PLAYING' : 'PLAY'}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
       {user && <PayChaseAssistant user={user} />}
     </div>

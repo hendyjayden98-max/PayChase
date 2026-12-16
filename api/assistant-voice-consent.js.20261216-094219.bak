@@ -1,0 +1,71 @@
+﻿import { hasActiveSubscription, PaymentError } from '../server/payment-core.js';
+import { getFirebaseAdmin, requireVerifiedUser } from '../server/firebase-admin.js';
+import { readRequestBody, requirePost, sendApiError } from '../server/http.js';
+import {
+  AI_VOICE_DISCLOSURE_VERSION,
+  getAIVoiceAvailability,
+  writeAIVoiceConsent,
+} from '../server/assistant-service.js';
+
+export function createAssistantVoiceConsentHandler({
+  getAdmin = getFirebaseAdmin,
+  verifyUser = requireVerifiedUser,
+  env = process.env,
+} = {}) {
+  return async function assistantVoiceConsentHandler(req, res) {
+    if (!requirePost(req, res)) return;
+
+    try {
+      const user = await verifyUser(req);
+      const { db } = getAdmin();
+
+      const subscriptionSnapshot = await db.collection('customers')
+        .doc(user.uid)
+        .collection('subscriptions')
+        .doc('current')
+        .get();
+
+      if (
+        !subscriptionSnapshot.exists ||
+        !hasActiveSubscription(subscriptionSnapshot.data())
+      ) {
+        throw new PaymentError(
+          403,
+          'An active verified PayChase subscription is required.'
+        );
+      }
+
+      const body = readRequestBody(req);
+
+      if (body.action === 'accept') {
+        if (
+          Object.keys(body).some((key) => !['action', 'disclosureVersion'].includes(key)) ||
+          body.disclosureVersion !== AI_VOICE_DISCLOSURE_VERSION
+        ) {
+          throw new PaymentError(400, 'Review and accept the current voice disclosure.');
+        }
+
+        if (!getAIVoiceAvailability(env).available) {
+          throw new PaymentError(503, 'PayChase AI voice is not currently available.');
+        }
+
+        await writeAIVoiceConsent(db, user.uid, 'accept');
+        return res.status(200).json({
+          consented: true,
+          disclosureVersion: AI_VOICE_DISCLOSURE_VERSION,
+        });
+      }
+
+      if (body.action === 'withdraw' && Object.keys(body).length === 1) {
+        await writeAIVoiceConsent(db, user.uid, 'withdraw');
+        return res.status(200).json({ consented: false });
+      }
+
+      throw new PaymentError(400, 'Choose a valid voice consent action.');
+    } catch (error) {
+      return sendApiError(res, error, 'PayChase AI voice consent');
+    }
+  };
+}
+
+export default createAssistantVoiceConsentHandler();

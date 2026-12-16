@@ -1,0 +1,65 @@
+﻿import { getTheme } from '../data/appearance.js';
+import './AppearanceSettings.css';
+
+export default function AppearanceSettings({ activeTheme }) {
+  const currentTheme = getTheme(activeTheme);
+
+  return (
+    <section className="appearance-panel" aria-labelledby="appearance-heading">
+      <div className="appearance-panel-heading">
+        <div>
+          <span className="appearance-eyebrow">PAYCHASE WORKSPACE DESIGN</span>
+          <h3 id="appearance-heading">Appearance</h3>
+          <p>Your workspace now uses one consistent visual identity across PayChase.</p>
+        </div>
+
+        <div className="appearance-active" aria-live="polite">
+          <span className="appearance-active-dot" aria-hidden="true" />
+          <span>Active appearance</span>
+          <strong>{currentTheme.name}</strong>
+        </div>
+      </div>
+
+      <div className="electric-storm-showcase">
+        <div className="electric-storm-preview">
+          <div className="electric-storm-preview-top">
+            <span className="electric-storm-orb" aria-hidden="true" />
+            <div>
+              <strong>Electric Storm</strong>
+              <span>PayChase unified design system</span>
+            </div>
+            <span className="electric-storm-status">ACTIVE</span>
+          </div>
+
+          <div className="electric-storm-preview-cards" aria-hidden="true">
+            <div className="electric-storm-preview-card">
+              <span>Workspace</span>
+              <strong>Midnight navy</strong>
+            </div>
+            <div className="electric-storm-preview-card">
+              <span>Primary accent</span>
+              <strong>Electric blue</strong>
+            </div>
+            <div className="electric-storm-preview-card">
+              <span>Secondary accent</span>
+              <strong>Cyan</strong>
+            </div>
+          </div>
+
+          <div className="electric-storm-preview-line" aria-hidden="true" />
+        </div>
+
+        <div className="electric-storm-description">
+          <h4>One identity. Every section.</h4>
+          <p>
+            A focused dark interface with layered glass-style surfaces,
+            electric-blue highlights, cyan details and clear typography.
+          </p>
+          <p className="appearance-demo-disclaimer">
+            Your existing account data, settings and application features are not changed by this visual selection.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}

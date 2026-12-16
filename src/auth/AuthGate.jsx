@@ -1,6 +1,7 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useAuth } from './AuthContext.js';
 import { authErrorMessage, getAuthGateState } from './access-policy.js';
+import './AuthGate.css';
 
 export default function AuthGate({ children }) {
   const { user, ready, authError, configured, retryAuth } = useAuth();
@@ -9,7 +10,10 @@ export default function AuthGate({ children }) {
   if (gateState === 'loading') {
     return (
       <AuthShell>
-        <p className="auth-status">Checking your sessionâ€¦</p>
+        <div className="pc-auth-eyebrow">SECURE ACCESS</div>
+        <h1>Preparing your workspace</h1>
+        <p className="pc-auth-copy">Checking your secure PayChase session...</p>
+        <div className="pc-auth-loader"><span /></div>
       </AuthShell>
     );
   }
@@ -17,12 +21,11 @@ export default function AuthGate({ children }) {
   if (gateState === 'error') {
     return (
       <AuthShell>
-        <h2>Could not check your session</h2>
-        <p className="auth-error">
-          {authErrorMessage(authError)}
-        </p>
-        <button className="add-button auth-action" type="button" onClick={retryAuth}>
-          Retry
+        <div className="pc-auth-eyebrow">CONNECTION STATUS</div>
+        <h1>Unable to check your session</h1>
+        <p className="pc-auth-error">{authErrorMessage(authError)}</p>
+        <button className="pc-auth-primary" type="button" onClick={retryAuth}>
+          Try again <span>→</span>
         </button>
       </AuthShell>
     );
@@ -41,13 +44,36 @@ export default function AuthGate({ children }) {
 
 function AuthShell({ children }) {
   return (
-    <div className="auth-screen">
-      <section className="auth-card">
-        <p className="auth-brand">PayChase</p>
-        <p className="tagline">Business Management</p>
-        {children}
+    <main className="auth-screen auth-redesign pc-auth-page">
+      <div className="pc-auth-background" aria-hidden="true">
+        <span className="pc-auth-glow pc-auth-glow-one" />
+        <span className="pc-auth-glow pc-auth-glow-two" />
+        <span className="pc-auth-grid" />
+      </div>
+
+      <section className="pc-auth-card">
+        <header className="pc-auth-brand">
+          <div className="pc-auth-logo">P</div>
+          <div>
+            <div className="pc-auth-brand-name">PayChase</div>
+            <div className="pc-auth-brand-caption">BUSINESS MANAGEMENT</div>
+          </div>
+        </header>
+
+        <div className="pc-auth-content">{children}</div>
+
+        <div className="pc-auth-card-footer">
+          <span className="pc-auth-footer-line" />
+          <span>SECURE ACCOUNT ACCESS</span>
+          <span className="pc-auth-footer-line" />
+        </div>
       </section>
-    </div>
+
+      <div className="pc-auth-copyright">
+        © {new Date().getFullYear()} PayChase
+        <span>Thoughtful tools for better business management.</span>
+      </div>
+    </main>
   );
 }
 
@@ -57,6 +83,8 @@ function AuthScreen({ configured }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -77,6 +105,7 @@ function AuthScreen({ configured }) {
     setNotice('');
 
     const trimmedEmail = email.trim();
+
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
       setError('Enter a valid email address.');
       return;
@@ -103,6 +132,7 @@ function AuthScreen({ configured }) {
     }
 
     setSubmitting(true);
+
     try {
       if (mode === 'login') {
         await login(trimmedEmail, password);
@@ -111,11 +141,11 @@ function AuthScreen({ configured }) {
       } else {
         await resetPassword(trimmedEmail);
         setPassword('');
-        setNotice(RESET_NOTICE);
+        setNotice('If an account exists for that email, a password reset link has been sent.');
       }
     } catch (caught) {
       if (mode === 'reset' && caught?.code === 'auth/user-not-found') {
-        setNotice(RESET_NOTICE);
+        setNotice('If an account exists for that email, a password reset link has been sent.');
       } else {
         setError(authErrorMessage(caught));
       }
@@ -125,41 +155,54 @@ function AuthScreen({ configured }) {
   }
 
   const title =
-    mode === 'register' ? 'Create your account' : mode === 'reset' ? 'Reset your password' : 'Log in';
+    mode === 'register' ? 'Create your account'
+      : mode === 'reset' ? 'Reset your password'
+        : 'Welcome back';
 
   const submitLabel =
-    mode === 'register' ? 'Create account' : mode === 'reset' ? 'Send reset link' : 'Log in';
+    mode === 'register' ? 'Create account'
+      : mode === 'reset' ? 'Send reset link'
+        : 'Sign in securely';
 
   return (
     <AuthShell>
-      <h2>{title}</h2>
-      <p className="auth-copy">
+      <div className="pc-auth-eyebrow">
+        <span className="pc-auth-status-dot" />
+        {mode === 'login' ? 'YOUR WORKSPACE AWAITS' : mode === 'register' ? 'GET STARTED' : 'ACCOUNT RECOVERY'}
+      </div>
+
+      <h1>{title}</h1>
+
+      <p className="pc-auth-copy">
         {mode === 'reset'
-          ? 'We will email you a link to choose a new password.'
-          : 'Sign in to open your PayChase dashboard.'}
+          ? 'Enter your email address and we will send instructions to reset your password.'
+          : mode === 'register'
+            ? 'Set up your PayChase business account.'
+            : 'Sign in to continue to your PayChase workspace.'}
       </p>
 
       {mode === 'register' && (
-        <p className="auth-policy-notice">
-          Before you create an account, review the{' '}
+        <div className="pc-auth-policy">
+          Before creating an account, review the{' '}
           <a href="/legal/terms.html">Terms and Conditions</a> and{' '}
           <a href="/legal/privacy.html">Privacy Policy</a>. Creating an account
           does not start a paid subscription; Terms acknowledgement is requested
           separately at checkout.
-        </p>
+        </div>
       )}
 
       {!configured && (
-        <p className="auth-banner">
+        <div className="pc-auth-notice">
           Firebase is not configured yet. Add the web app values to .env, then restart the app.
-        </p>
+        </div>
       )}
 
-      <form className="auth-form" onSubmit={handleSubmit}>
-        <label htmlFor="auth-email">Email</label>
+      <form className="pc-auth-form" onSubmit={handleSubmit}>
+        <label htmlFor="auth-email">Email address</label>
         <input
           id="auth-email"
           type="email"
+          placeholder="you@example.com"
           autoComplete="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
@@ -169,32 +212,76 @@ function AuthScreen({ configured }) {
         {mode !== 'reset' && (
           <>
             <label htmlFor="auth-password">Password</label>
-            <input
-              id="auth-password"
-              type="password"
-              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              minLength={6}
-              required
-            />
+            <div className="pc-auth-password-wrap">
+              <input
+                id="auth-password"
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Enter your password"
+                autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                minLength={6}
+                required
+              />
+              <button
+                className="pc-auth-eye"
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8" />
+                    <path d="M9.9 5.2A10.8 10.8 0 0112 5c5.5 0 9 7 9 7a15 15 0 01-3.1 3.8M6.2 6.2C3.9 7.8 3 12 3 12s3.5 7 9 7a9.8 9.8 0 004.1-.9" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                )}
+              </button>
+            </div>
           </>
         )}
 
         {mode === 'register' && (
           <>
             <label htmlFor="auth-confirm">Confirm password</label>
-            <input
-              id="auth-confirm"
-              type="password"
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              minLength={6}
-              required
-            />
+            <div className="pc-auth-password-wrap">
+              <input
+                id="auth-confirm"
+                type={showConfirmPassword ? 'text' : 'password'}
+                placeholder="Enter your password again"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                minLength={6}
+                required
+              />
+              <button
+                className="pc-auth-eye"
+                type="button"
+                onClick={() => setShowConfirmPassword((visible) => !visible)}
+                aria-label={showConfirmPassword ? 'Hide confirmation password' : 'Show confirmation password'}
+                aria-pressed={showConfirmPassword}
+              >
+                {showConfirmPassword ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8" />
+                    <path d="M9.9 5.2A10.8 10.8 0 0112 5c5.5 0 9 7 9 7a15 15 0 01-3.1 3.8M6.2 6.2C3.9 7.8 3 12 3 12s3.5 7 9 7a9.8 9.8 0 004.1-.9" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                )}
+              </button>
+            </div>
 
-            <label className="auth-age-confirmation">
+            <label className="pc-auth-age">
               <input
                 type="checkbox"
                 checked={ageConfirmed}
@@ -209,18 +296,19 @@ function AuthScreen({ configured }) {
           </>
         )}
 
-        {error && <p className="auth-error">{error}</p>}
-        {notice && <p className="auth-notice">{notice}</p>}
+        {error && <p className="pc-auth-error" role="alert">{error}</p>}
+        {notice && <p className="pc-auth-notice" role="status">{notice}</p>}
 
-        <button className="add-button" type="submit" disabled={submitting}>
-          {submitting ? 'Please waitâ€¦' : submitLabel}
+        <button className="pc-auth-primary" type="submit" disabled={submitting}>
+          <span>{submitting ? 'Please wait...' : submitLabel}</span>
+          <span className="pc-auth-arrow" aria-hidden="true">→</span>
         </button>
       </form>
 
-      <div className="auth-links">
+      <div className="pc-auth-links">
         {mode !== 'login' && (
           <button type="button" onClick={() => switchMode('login')}>
-            Back to log in
+            Back to sign in
           </button>
         )}
         {mode !== 'register' && (
@@ -230,7 +318,7 @@ function AuthScreen({ configured }) {
         )}
         {mode !== 'reset' && (
           <button type="button" onClick={() => switchMode('reset')}>
-            Forgot password
+            Forgot password?
           </button>
         )}
       </div>
@@ -248,6 +336,7 @@ function VerificationScreen() {
     setBusy(true);
     setError('');
     setNotice('');
+
     try {
       await resendVerificationEmail();
       setNotice('Verification email sent. Check your inbox and spam folder.');
@@ -262,8 +351,10 @@ function VerificationScreen() {
     setBusy(true);
     setError('');
     setNotice('');
+
     try {
       await refreshUser();
+
       if (!user.emailVerified) {
         setNotice('Your email is not verified yet. Open the link in your inbox, then try again.');
       }
@@ -277,6 +368,7 @@ function VerificationScreen() {
   async function handleLogout() {
     setBusy(true);
     setError('');
+
     try {
       await logout();
     } catch (caught) {
@@ -287,24 +379,28 @@ function VerificationScreen() {
 
   return (
     <AuthShell>
-      <h2>Verify your email</h2>
-      <p className="auth-copy">
-        Verify {user.email} before opening your PayChase dashboard.
+      <div className="pc-auth-eyebrow">ONE MORE STEP</div>
+      <h1>Verify your email</h1>
+      <p className="pc-auth-copy">
+        Verify <strong>{user.email}</strong> before opening your PayChase dashboard.
       </p>
-      {error && <p className="auth-error">{error}</p>}
-      {notice && <p className="auth-notice">{notice}</p>}
-      <div className="auth-actions">
-        <button className="add-button" type="button" onClick={handleRefresh} disabled={busy}>
+
+      <div className="pc-auth-mail-symbol">✉</div>
+
+      {error && <p className="pc-auth-error" role="alert">{error}</p>}
+      {notice && <p className="pc-auth-notice" role="status">{notice}</p>}
+
+      <div className="pc-auth-actions">
+        <button className="pc-auth-primary" type="button" onClick={handleRefresh} disabled={busy}>
           I have verified my email
         </button>
-        <button className="cancel-button" type="button" onClick={handleResend} disabled={busy}>
+        <button className="pc-auth-secondary" type="button" onClick={handleResend} disabled={busy}>
           Resend verification email
         </button>
-        <button className="logout-button" type="button" onClick={handleLogout} disabled={busy}>
+        <button className="pc-auth-logout" type="button" onClick={handleLogout} disabled={busy}>
           Log out
         </button>
       </div>
     </AuthShell>
   );
 }
-

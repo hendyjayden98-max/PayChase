@@ -1,0 +1,115 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.8" y2="1">
+      <stop stop-color="#020713"/>
+      <stop offset=".48" stop-color="#0a1b36"/>
+      <stop offset="1" stop-color="#061124"/>
+    </linearGradient>
+
+    <linearGradient id="farMountain" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#18345a"/>
+      <stop offset="1" stop-color="#071326"/>
+    </linearGradient>
+
+    <linearGradient id="mountain" x1="0" y1="0" x2=".2" y2="1">
+      <stop stop-color="#244a78"/>
+      <stop offset=".38" stop-color="#102b4d"/>
+      <stop offset="1" stop-color="#030a17"/>
+    </linearGradient>
+
+    <linearGradient id="snow" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#d9f3ff"/>
+      <stop offset=".48" stop-color="#79bce9"/>
+      <stop offset="1" stop-color="#24466e"/>
+    </linearGradient>
+
+    <radialGradient id="stormGlow">
+      <stop stop-color="#328fff" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#1676ff" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="mountainGlow">
+      <stop stop-color="#4aaaff" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#1676ff" stop-opacity="0"/>
+    </radialGradient>
+
+    <filter id="softGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+
+    <filter id="boltGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+
+  <ellipse cx="1300" cy="280" rx="650" ry="390" fill="url(#stormGlow)"/>
+  <ellipse cx="420" cy="360" rx="520" ry="300" fill="url(#stormGlow)" opacity=".48"/>
+
+  <g fill="#172c4b" opacity=".65">
+    <path d="M0 410 Q210 290 430 390 T850 365 T1290 370 T1680 340 T1920 390 V760 H0Z"/>
+    <path d="M0 500 Q260 400 510 475 T1000 445 T1490 475 T1920 440 V820 H0Z" fill="#102440"/>
+  </g>
+
+  <path d="M0 790 L180 620 320 700 520 455 680 620 865 345 1030 570 1210 255 1385 520 1550 375 1740 600 1920 450 V1080 H0Z"
+        fill="url(#farMountain)"/>
+
+  <path d="M0 850 L220 650 390 755 600 475 770 680 960 390 1130 635 1320 300 1485 590 1660 430 1835 650 1920 590 V1080 H0Z"
+        fill="url(#mountain)"/>
+
+  <g fill="url(#snow)" opacity=".76">
+    <path d="M600 475 L666 560 716 530 770 680 700 615 650 640Z"/>
+    <path d="M960 390 L1030 490 1080 455 1130 635 1060 555 1000 580Z"/>
+    <path d="M1320 300 L1390 415 1445 385 1485 590 1415 505 1360 530Z"/>
+    <path d="M1660 430 L1725 515 1775 490 1835 650 1760 575 1705 595Z"/>
+  </g>
+
+  <ellipse cx="1320" cy="620" rx="520" ry="230" fill="url(#mountainGlow)" filter="url(#softGlow)"/>
+
+  <path d="M0 850 Q300 730 570 830 T1090 800 T1600 810 T1920 760 V1080 H0Z" fill="#030a17"/>
+  <path d="M0 930 Q350 850 700 940 T1400 900 T1920 920 V1080 H0Z" fill="#07152b" opacity=".9"/>
+
+  <!-- Distant lightning glow -->
+  <path d="M1370 -20 L1320 125 L1360 158 L1270 300 L1300 320 L1215 455"
+        fill="none" stroke="#4aaeff" stroke-width="17" opacity=".22"
+        filter="url(#softGlow)" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Main lightning bolt -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1370 -20 L1320 125 L1360 158 L1270 300 L1300 320 L1215 455"
+          stroke="#48aaff" stroke-width="8" opacity=".45" filter="url(#boltGlow)"/>
+    <path d="M1370 -20 L1320 125 L1360 158 L1270 300 L1300 320 L1215 455"
+          stroke="#bdeaff" stroke-width="2.5" opacity=".92"/>
+    <path d="M1270 300 L1218 340 L1198 390"
+          stroke="#a8dcff" stroke-width="1.5" opacity=".7"/>
+    <path d="M1320 125 L1278 165 L1250 205"
+          stroke="#a8dcff" stroke-width="1.3" opacity=".65"/>
+  </g>
+
+  <!-- Secondary distant lightning -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".72">
+    <path d="M520 5 L555 110 L520 145 L575 225 L550 285"
+          stroke="#398fe0" stroke-width="6" opacity=".35" filter="url(#boltGlow)"/>
+    <path d="M520 5 L555 110 L520 145 L575 225 L550 285"
+          stroke="#b9e6ff" stroke-width="1.8"/>
+  </g>
+
+  <!-- Fine distant rain -->
+  <g stroke="#a5d7ff" stroke-linecap="round" opacity=".19">
+    <path d="M90 0l-22 90 M190 35l-18 75 M310 10l-20 85 M420 80l-24 100 M740 0l-25 100 M820 90l-22 95 M1010 0l-24 100 M1130 65l-20 85 M1510 20l-24 100 M1650 70l-20 90 M1810 0l-22 100" stroke-width="1.4"/>
+    <path d="M35 250l-15 65 M260 210l-18 75 M390 300l-16 70 M690 210l-18 75 M930 280l-15 65 M1090 190l-18 75 M1450 250l-18 75 M1720 220l-16 70 M1880 280l-18 75" stroke-width="1"/>
+    <path d="M140 540l-18 80 M350 600l-16 70 M780 520l-20 90 M990 610l-18 75 M1490 560l-18 80 M1780 590l-16 75" stroke-width="1.4"/>
+  </g>
+
+  <g fill="#b9e7ff" opacity=".32">
+    <circle cx="240" cy="180" r="2"/>
+    <circle cx="680" cy="130" r="1.5"/>
+    <circle cx="970" cy="180" r="2"/>
+    <circle cx="1580" cy="180" r="1.5"/>
+    <circle cx="1800" cy="460" r="2"/>
+    <circle cx="420" cy="730" r="1.5"/>
+    <circle cx="1120" cy="780" r="2"/>
+    <circle cx="1660" cy="850" r="1.5"/>
+  </g>
+</svg>

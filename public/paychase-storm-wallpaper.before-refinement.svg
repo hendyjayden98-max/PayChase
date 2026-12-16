@@ -1,0 +1,66 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#030817"/>
+      <stop offset=".48" stop-color="#0b1d3b"/>
+      <stop offset="1" stop-color="#061226"/>
+    </linearGradient>
+    <linearGradient id="mountain" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#193d70"/>
+      <stop offset=".48" stop-color="#0b2040"/>
+      <stop offset="1" stop-color="#030a18"/>
+    </linearGradient>
+    <linearGradient id="snow" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#b9e9ff"/>
+      <stop offset=".5" stop-color="#477fbd"/>
+      <stop offset="1" stop-color="#102d55"/>
+    </linearGradient>
+    <radialGradient id="stormGlow">
+      <stop stop-color="#278cff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#1676ff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <ellipse cx="1270" cy="300" rx="650" ry="360" fill="url(#stormGlow)"/>
+  <ellipse cx="360" cy="430" rx="520" ry="280" fill="url(#stormGlow)" opacity=".35"/>
+
+  <g fill="#172c4b" opacity=".75">
+    <path d="M0 390 Q180 280 360 365 T720 345 T1080 350 T1440 315 T1920 370 V700 H0Z"/>
+    <path d="M0 480 Q240 390 480 455 T960 430 T1440 460 T1920 420 V780 H0Z" fill="#102440"/>
+  </g>
+
+  <path d="M0 790 L210 570 330 665 520 405 675 590 850 330 1030 560 1210 230 1390 510 1550 350 1730 590 1920 420 V1080 H0Z"
+        fill="url(#mountain)"/>
+  <path d="M520 405 L590 490 650 465 675 590 610 535 570 545Z" fill="url(#snow)" opacity=".8"/>
+  <path d="M850 330 L930 425 1000 390 1030 560 960 490 900 515Z" fill="url(#snow)" opacity=".75"/>
+  <path d="M1210 230 L1285 350 1350 315 1390 510 1310 430 1250 450Z" fill="url(#snow)"/>
+  <path d="M1550 350 L1625 450 1680 425 1730 590 1650 515 1595 530Z" fill="url(#snow)" opacity=".75"/>
+
+  <path d="M0 780 Q300 680 560 770 T1080 740 T1600 750 T1920 700 V1080 H0Z" fill="#030a17"/>
+  <path d="M0 900 Q350 820 700 910 T1400 870 T1920 900 V1080 H0Z" fill="#07152b" opacity=".9"/>
+
+  <g fill="none" stroke="#d5f4ff" stroke-linejoin="round" stroke-linecap="round" filter="url(#glow)">
+    <path d="M1370 -30 L1320 130 1370 165 1260 335 1305 355 1190 535" stroke="#55baff" stroke-width="8" opacity=".75"/>
+    <path d="M1370 -30 L1320 130 1370 165 1260 335 1305 355 1190 535" stroke="#e6f8ff" stroke-width="3"/>
+    <path d="M520 10 L555 115 510 155 590 255 555 330" stroke="#56baff" stroke-width="6" opacity=".65"/>
+    <path d="M520 10 L555 115 510 155 590 255 555 330" stroke="#dff7ff" stroke-width="2"/>
+  </g>
+
+  <g stroke="#8dcfff" stroke-linecap="round" opacity=".38">
+    <path d="M90 0l-22 90 M190 35l-18 75 M310 10l-20 85 M420 80l-24 100 M740 0l-25 100 M820 90l-22 95 M1010 0l-24 100 M1130 65l-20 85 M1510 20l-24 100 M1650 70l-20 90 M1810 0l-22 100" stroke-width="2"/>
+    <path d="M35 250l-15 65 M260 210l-18 75 M390 300l-16 70 M690 210l-18 75 M930 280l-15 65 M1090 190l-18 75 M1450 250l-18 75 M1720 220l-16 70 M1880 280l-18 75" stroke-width="1.5"/>
+    <path d="M140 540l-18 80 M350 600l-16 70 M780 520l-20 90 M990 610l-18 75 M1490 560l-18 80 M1780 590l-16 75" stroke-width="2"/>
+  </g>
+
+  <g fill="#b9e7ff" opacity=".45">
+    <circle cx="240" cy="180" r="3"/><circle cx="680" cy="130" r="2"/>
+    <circle cx="970" cy="180" r="3"/><circle cx="1580" cy="180" r="2"/>
+    <circle cx="1800" cy="460" r="3"/><circle cx="420" cy="730" r="2"/>
+    <circle cx="1120" cy="780" r="3"/><circle cx="1660" cy="850" r="2"/>
+  </g>
+</svg>
