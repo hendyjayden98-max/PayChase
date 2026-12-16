@@ -4,6 +4,9 @@ import { PaymentError } from './payment-core.js';
 import { calculateFinancialMetrics } from '../shared/financials.js';
 
 export const AI_DISCLOSURE_VERSION = 'paychase-ai-disclosure-v2';
+export const AI_VOICE_DISCLOSURE_VERSION = 'paychase-ai-voice-disclosure-v1';
+export const AI_VOICE_MODEL = 'gpt-realtime-2.1-mini';
+export const AI_VOICE_NAME = 'marin';
 export const AI_LIMITS = Object.freeze({
   messageCharacters: 2000,
   requestBytes: 8192,
@@ -98,6 +101,20 @@ export function getAIAvailability(env = process.env) {
   };
 }
 
+export function getAIVoiceAvailability(env = process.env) {
+  const enabled = env.PAYCHASE_AI_VOICE_ENABLED === 'true';
+  const privacyApproved = env.PAYCHASE_AI_VOICE_PRIVACY_APPROVED === 'true';
+  const configured = isConfiguredText(env.OPENAI_API_KEY);
+
+  return {
+    enabled,
+    privacyApproved,
+    configured,
+    available: enabled && privacyApproved && configured,
+    model: AI_VOICE_MODEL,
+    voice: AI_VOICE_NAME,
+  };
+}
 export function requireAIConfiguration(env = process.env) {
   const availability = getAIAvailability(env);
   if (!availability.enabled) {
@@ -318,6 +335,52 @@ export function isCurrentAIConsent(consent) {
     consent.disclosureVersion === AI_DISCLOSURE_VERSION &&
     consent.consentedAt
   );
+}
+
+export function isCurrentAIVoiceConsent(consent) {
+  return Boolean(
+    consent &&
+    consent.consented === true &&
+    consent.disclosureVersion === AI_VOICE_DISCLOSURE_VERSION &&
+    consent.consentedAt
+  );
+}
+
+function voiceConsentRef(db, uid) {
+  return db.collection('customers').doc(uid)
+    .collection('aiControls').doc('voiceConsent');
+}
+
+export async function readAIVoiceConsent(db, uid) {
+  const snapshot = await voiceConsentRef(db, uid).get();
+  return snapshot.exists ? snapshot.data() : null;
+}
+
+export async function writeAIVoiceConsent(db, uid, action) {
+  const ref = voiceConsentRef(db, uid);
+
+  if (action === 'accept') {
+    await ref.set({
+      consented: true,
+      disclosureVersion: AI_VOICE_DISCLOSURE_VERSION,
+      consentedAt: FieldValue.serverTimestamp(),
+      withdrawnAt: null,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return { consented: true };
+  }
+
+  if (action === 'withdraw') {
+    await ref.set({
+      consented: false,
+      disclosureVersion: AI_VOICE_DISCLOSURE_VERSION,
+      withdrawnAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    return { consented: false };
+  }
+
+  throw new PaymentError(400, 'Choose a valid voice consent action.');
 }
 
 function consentRef(db, uid) {

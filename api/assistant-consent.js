@@ -1,16 +1,11 @@
 import { getFirebaseAdmin, requireVerifiedUser } from '../server/firebase-admin.js';
-import { hasActiveSubscription, PaymentError } from '../server/payment-core.js';
+import { PaymentError } from '../server/payment-core.js';
 import { readRequestBody, requirePost, sendApiError } from '../server/http.js';
 import {
   AI_DISCLOSURE_VERSION,
   requireAIConfiguration,
   writeAIConsent,
 } from '../server/assistant-service.js';
-
-function activeSubscriptionRef(db, uid) {
-  return db.collection('customers').doc(uid)
-    .collection('subscriptions').doc('current');
-}
 
 export function createAssistantConsentHandler({
   getAdmin = getFirebaseAdmin,
@@ -32,13 +27,6 @@ export function createAssistantConsentHandler({
         }
         requireAIConfiguration(env);
         const { db } = getAdmin();
-        const subscriptionSnapshot = await activeSubscriptionRef(db, user.uid).get();
-        if (
-          !subscriptionSnapshot.exists ||
-          !hasActiveSubscription(subscriptionSnapshot.data())
-        ) {
-          throw new PaymentError(403, 'An active subscription is required to enable PayChase AI.');
-        }
         await writeAIConsent(db, user.uid, 'accept');
         return res.status(200).json({
           consented: true,

@@ -1,58 +1,63 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import './PayChaseAssistant.css';
 
-async function assistantRequest(user, path, body) {
-  const token = await user.getIdToken();
-  const response = await fetch(path, {
-    method: body ? 'POST' : 'GET',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
-    },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
-  let result;
-  try {
-    result = await response.json();
-  } catch {
-    if (response.ok) {
-      throw new Error('PayChase AI returned an unreadable response. Please retry.');
-    }
-    result = {};
-  }
-  if (!response.ok) {
-    throw new Error(result.error || 'PayChase AI request failed. Please try again.');
-  }
-  return result;
-}
+const LOCAL_AI_DEMO = import.meta.env.DEV;
 
 function createRequestId() {
-  if (typeof globalThis.crypto?.randomUUID === 'function') {
-    return globalThis.crypto.randomUUID();
+  if (!globalThis.crypto?.randomUUID) {
+    throw new Error('Secure request IDs are unavailable in this browser.');
   }
-  throw new Error('This browser cannot create a secure request identifier.');
+
+  return globalThis.crypto.randomUUID();
 }
 
-function loadAssistantStatus(user) {
-  return assistantRequest(user, '/api/assistant-chat').then((result) => {
-    if (
-      typeof result.serviceAvailable !== 'boolean' ||
-      typeof result.consented !== 'boolean' ||
-      typeof result.disclosureVersion !== 'string' ||
-      !Number.isInteger(result.maxMessageCharacters) ||
-      result.maxMessageCharacters < 1 ||
-      result.maxMessageCharacters > 2000
-    ) {
-      throw new Error('PayChase AI returned an invalid status. Please retry.');
-    }
-    return result;
-  });
-}
+function createDemoReply(message) {
+  const question = message.toLowerCase().trim();
 
+  if (/^(hi|hello|hey|good morning|good afternoon)\b/.test(question)) {
+    return "Hello! Welcome to PayChase. What can I help you with today?";
+  }
+
+  if (question.includes("invoice")) {
+    return "Let's look at your invoices. I can help explain creating invoices, tracking outstanding amounts, payment terms, and invoice management. What would you like to know?";
+  }
+
+  if (question.includes("payment")) {
+    return "Let's talk about payments. I can help explain payment records, payment statuses, and payment activity. What are you trying to find?";
+  }
+
+  if (question.includes("expense")) {
+    return "I can help you understand expense management, organising costs, and expense reports. What would you like to work on?";
+  }
+
+  if (question.includes("client")) {
+    return "Let's look at client management. I can explain how client records and invoices work together. What do you need help with?";
+  }
+
+  if (question.includes("report")) {
+    return "I can help explain PayChase reports and the business activity they show. Which information are you looking for?";
+  }
+
+  if (question.includes("subscription")) {
+    return "I can help explain your PayChase subscription settings, plans, and billing information. What would you like to know?";
+  }
+
+  if (/\b(thank you|thanks)\b/.test(question)) {
+    return "You're welcome! What else can I help you with?";
+  }
+
+  return "I'm here to help with PayChase. Ask me about invoices, payments, expenses, clients, reports, or subscriptions. What's on your mind?";
+}
 export default function PayChaseAssistant({ user }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [status, setStatus] = useState(null);
-  const [statusLoading, setStatusLoading] = useState(true);
+  const [status, setStatus] = useState(() => LOCAL_AI_DEMO ? {
+    serviceAvailable: true,
+    consented: true,
+    disclosureVersion: 'local-demo',
+    maxMessageCharacters: 2000,
+  } : null);
+  const [statusLoading, setStatusLoading] = useState(!LOCAL_AI_DEMO);
   const [statusError, setStatusError] = useState('');
   const [actionError, setActionError] = useState('');
   const [consentChecked, setConsentChecked] = useState(false);
@@ -62,13 +67,93 @@ export default function PayChaseAssistant({ user }) {
   const [sending, setSending] = useState(false);
   const [requestError, setRequestError] = useState('');
   const [retryRequest, setRetryRequest] = useState(null);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState('');
+  const recognitionRef = useRef(null);
   const launcherRef = useRef(null);
   const closeButtonRef = useRef(null);
   const conversationRef = useRef(null);
-  const consentedRef = useRef(false);
+  const consentedRef = useRef(LOCAL_AI_DEMO);
+
+
+  function stopVoiceInput() {
+    try {
+      recognitionRef.current?.stop();
+    } catch {}
+    recognitionRef.current = null;
+    setIsListening(false);
+  }
+
+  function startVoiceInput() {
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      setVoiceNotice('Voice input is not supported by this browser.');
+      return;
+    }
+
+    stopVoiceInput();
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-ZA';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+      if (transcript) {
+        setMessage((current) =>
+          current ? current + ' ' + transcript : transcript
+        );
+      }
+    };
+
+    recognition.onerror = () => {
+      setVoiceNotice('Voice input could not start. Check microphone permissions.');
+    };
+
+    recognition.onend = () => {
+      if (recognitionRef.current === recognition) {
+        recognitionRef.current = null;
+        setIsListening(false);
+      }
+    };
+
+    recognitionRef.current = recognition;
+    setVoiceNotice('');
+
+    try {
+      recognition.start();
+      setIsListening(true);
+    } catch {
+      recognitionRef.current = null;
+      setIsListening(false);
+      setVoiceNotice('Could not start voice input. Please try again.');
+    }
+  }
+
+  function handleNewChat() {
+    if (sending || consentBusy) return;
+
+    recognitionRef.current?.stop();
+    setIsListening(false);
+
+
+    setConversation([]);
+    setMessage('');
+    setRequestError('');
+    setRetryRequest(null);
+    setActionError('');
+    setVoiceNotice('');
+  }
+
+  const enabled = Boolean(status?.serviceAvailable && status?.consented);
 
   useEffect(() => {
     let active = true;
+    if (LOCAL_AI_DEMO) return undefined;
+
     loadAssistantStatus(user)
       .then((result) => {
         if (!active) return;
@@ -87,44 +172,13 @@ export default function PayChaseAssistant({ user }) {
     };
   }, [user]);
 
-  async function retryStatus() {
-    setStatusLoading(true);
-    setStatusError('');
-    try {
-      const result = await loadAssistantStatus(user);
-      setStatus(result);
-      consentedRef.current = result.consented;
-      setConsentChecked(false);
-    } catch (error) {
-      setStatusError(error.message || 'Could not load PayChase AI status.');
-    } finally {
-      setStatusLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-
-    function handleKeyDown(event) {
-      if (event.key === 'Escape') {
-        setIsOpen(false);
-        launcherRef.current?.focus();
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown);
-    closeButtonRef.current?.focus();
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
-
-  useEffect(() => {
-    const conversationElement = conversationRef.current;
-    if (conversationElement) {
-      conversationElement.scrollTop = conversationElement.scrollHeight;
-    }
-  }, [conversation, sending]);
+  useEffect(() => () => {
+    recognitionRef.current?.stop();
+  }, []);
 
   function closeAssistant() {
+    recognitionRef.current?.stop();
+    setIsListening(false);
     setIsOpen(false);
     launcherRef.current?.focus();
   }
@@ -188,6 +242,16 @@ export default function PayChaseAssistant({ user }) {
     setSending(true);
     setRequestError('');
     setRetryRequest(null);
+    if (LOCAL_AI_DEMO) {
+      const reply = createDemoReply(trimmed);
+      setConversation((items) => [
+        ...items,
+        { role: 'assistant', text: reply },
+      ]);
+      setSending(false);
+      return;
+    }
+
     try {
       const result = await assistantRequest(user, '/api/assistant-chat', {
         message: trimmed,
@@ -216,8 +280,7 @@ export default function PayChaseAssistant({ user }) {
     }
   }
 
-  const enabled = Boolean(status?.serviceAvailable && status?.consented);
-  const statusLabel = statusLoading
+  const statusLabel = LOCAL_AI_DEMO ? 'Demo' : statusLoading
     ? 'Checking availability'
     : statusError
       ? 'Status unavailable'
@@ -227,7 +290,7 @@ export default function PayChaseAssistant({ user }) {
           ? 'Consent required'
           : 'Not available';
 
-  return (
+  return createPortal(
     <div className="pc-ai-assistant">
       <section
         id="paychase-ai-panel"
@@ -239,10 +302,9 @@ export default function PayChaseAssistant({ user }) {
       >
         <header className="pc-ai-header">
           <div className="pc-ai-brand-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M5 5.75A2.75 2.75 0 0 1 7.75 3h8.5A2.75 2.75 0 0 1 19 5.75v7.5A2.75 2.75 0 0 1 16.25 16H11l-4.5 4v-4.1A2.75 2.75 0 0 1 5 13.25v-7.5Z" />
-              <path d="m12 6.5.8 2.2 2.2.8-2.2.8L12 12.5l-.8-2.2L9 9.5l2.2-.8.8-2.2Z" />
-            </svg>
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8 14.25 9.75 21.2 12l-6.95 2.25L12 21.2l-2.25-6.95L2.8 12l6.95-2.25L12 2.8Z" />
+<path d="m18.5 2 .75 2.25L21.5 5l-2.25.75L18.5 8l-.75-2.25L15.5 5l2.25-.75L18.5 2Z" />
+<path d="m5 15 .55 1.45L7 17l-1.45.55L5 19l-.55-1.45L3 17l1.45-.55L5 15Z" /></svg>
           </div>
           <div className="pc-ai-heading">
             <h2 id="paychase-ai-title">PayChase AI</h2>
@@ -251,7 +313,16 @@ export default function PayChaseAssistant({ user }) {
               {statusLabel}
             </span>
           </div>
-          {status?.consented && (
+          {conversation.length > 0 && (
+            <button
+              className="pc-ai-withdraw"
+              type="button"
+              onClick={handleNewChat}
+              disabled={sending || consentBusy}
+            >
+              New chat
+            </button>
+          )}          {status?.consented && !LOCAL_AI_DEMO && (
             <button
               className="pc-ai-withdraw"
               type="button"
@@ -275,6 +346,19 @@ export default function PayChaseAssistant({ user }) {
           </button>
         </header>
 
+        <div className="pc-ai-visualizer" aria-hidden="true">
+          <div className="pc-ai-orb">
+            <span className="pc-ai-orb-core" />
+            <span className="pc-ai-orb-ring pc-ai-orb-ring-one" />
+            <span className="pc-ai-orb-ring pc-ai-orb-ring-two" />
+            <span className="pc-ai-orb-glow" />
+          </div>
+          <div className="pc-ai-visualizer-copy">
+            <strong>Intelligence, in focus.</strong>
+            <span>{enabled ? 'Ready when you are' : 'PayChase AI preview'}</span>
+          </div>
+        </div>
+
         <div
           className="pc-ai-conversation"
           ref={conversationRef}
@@ -285,7 +369,7 @@ export default function PayChaseAssistant({ user }) {
         >
           {statusLoading && (
             <div className="pc-ai-system-note" role="status">
-              <span className="pc-ai-note-icon" aria-hidden="true">…</span>
+              <span className="pc-ai-note-icon" aria-hidden="true">...</span>
               <div>
                 <strong>Checking secure access</strong>
                 <p>Verifying assistant availability and your consent status.</p>
@@ -355,7 +439,7 @@ export default function PayChaseAssistant({ user }) {
                 onClick={enableAssistant}
                 disabled={!consentChecked || consentBusy}
               >
-                {consentBusy ? 'Saving consent…' : 'Enable PayChase AI'}
+                {consentBusy ? 'Saving consent...' : 'Enable PayChase AI'}
               </button>
             </div>
           )}
@@ -381,7 +465,7 @@ export default function PayChaseAssistant({ user }) {
           {sending && (
             <div className="pc-ai-message is-assistant" role="status">
               <span className="pc-ai-message-label">PayChase AI</span>
-              <p>Preparing a response…</p>
+              <p>Preparing a response...</p>
             </div>
           )}
           {requestError && (
@@ -405,10 +489,38 @@ export default function PayChaseAssistant({ user }) {
           )}
 
           {enabled && conversation.length === 0 && (
-            <p className="pc-ai-readonly-note">
-              Ask about your invoices, payments, expenses, client count, subscription
-              or settings. Answers use a limited data snapshot and may need checking.
-            </p>
+            <div className="pc-ai-suggestions">
+              <p>What would you like to explore?</p>
+              <div className="pc-ai-suggestions-layout">
+                <div className="pc-ai-suggestions-grid">
+                  <button type="button" onClick={() => sendMessage('Give me an overview of my invoices.', createRequestId())}>Invoices</button>
+                  <button type="button" onClick={() => sendMessage('Summarise my payments.', createRequestId())}>Payments</button>
+                  <button type="button" onClick={() => sendMessage('Help me review my expenses.', createRequestId())}>Expenses</button>
+                  <button type="button" onClick={() => sendMessage('Give me an overview of my clients.', createRequestId())}>Clients</button>
+                  <button type="button" onClick={() => sendMessage('Explain my subscription settings.', createRequestId())}>Subscription</button>
+                  <button type="button" onClick={() => sendMessage('Help me understand my PayChase settings.', createRequestId())}>Settings</button>
+                </div>
+
+                <div className="pc-ai-suggestion-scroll-controls">
+                  <button
+                    type="button"
+                    aria-label="Scroll suggestions up"
+                    title="Scroll up"
+                    onClick={() => conversationRef.current?.scrollBy({ top: -180, behavior: 'smooth' })}
+                  >
+                    <span aria-hidden="true">âŒƒ</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Scroll suggestions down"
+                    title="Scroll down"
+                    onClick={() => conversationRef.current?.scrollBy({ top: 180, behavior: 'smooth' })}
+                  >
+                    <span aria-hidden="true">âŒ„</span>
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
         </div>
 
@@ -420,7 +532,7 @@ export default function PayChaseAssistant({ user }) {
               rows="1"
               value={message}
               maxLength={status?.maxMessageCharacters || 2000}
-              placeholder={enabled ? 'Ask about your PayChase data…' : 'Messaging unavailable'}
+              placeholder={enabled ? 'Ask about your PayChase data' : 'Messaging unavailable'}
               disabled={!enabled || sending}
               aria-describedby="paychase-ai-input-help"
               onChange={(event) => setMessage(event.target.value)}
@@ -432,6 +544,20 @@ export default function PayChaseAssistant({ user }) {
               }}
             />
             <button
+              className={`pc-ai-mic-button${isListening ? ' is-listening' : ''}`}
+              type="button"
+              onClick={isListening ? stopVoiceInput : startVoiceInput}
+              disabled={!enabled || sending}
+              aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
+              aria-pressed={isListening}
+              title={isListening ? 'Stop listening' : 'Speak your message'}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="12" rx="3" />
+                <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8" />
+              </svg>
+            </button>
+<button
               type="submit"
               disabled={!enabled || sending || !message.trim()}
               aria-label="Send message"
@@ -442,11 +568,27 @@ export default function PayChaseAssistant({ user }) {
               </svg>
             </button>
           </div>
+          {voiceNotice && <p className="pc-ai-voice-notice" role="status">{voiceNotice}</p>}
+          <p className="pc-ai-voice-privacy">
+            Voice transcription uses your browser's speech-recognition service.
+            Depending on your browser, audio may be processed by its provider.
+            Microphone audio is not sent to PayChase or OpenAI by this feature.
+          </p>
+
           <p id="paychase-ai-input-help">
             PayChase does not save transcripts to your account. Provider processing is
             subject to its terms. Replies are informational and cannot change your account.
           </p>
-          {status?.consented && (
+          {conversation.length > 0 && (
+            <button
+              className="pc-ai-withdraw"
+              type="button"
+              onClick={handleNewChat}
+              disabled={sending || consentBusy}
+            >
+              New chat
+            </button>
+          )}          {status?.consented && !LOCAL_AI_DEMO && (
             <button
               className="pc-ai-withdraw-link"
               type="button"
@@ -474,14 +616,24 @@ export default function PayChaseAssistant({ user }) {
         }}
       >
         <span className="pc-ai-launcher-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="M5 5.75A2.75 2.75 0 0 1 7.75 3h8.5A2.75 2.75 0 0 1 19 5.75v7.5A2.75 2.75 0 0 1 16.25 16H11l-4.5 4v-4.1A2.75 2.75 0 0 1 5 13.25v-7.5Z" />
-            <path d="m12 6.5.8 2.2 2.2.8-2.2.8L12 12.5l-.8-2.2L9 9.5l2.2-.8.8-2.2Z" />
-          </svg>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8 14.25 9.75 21.2 12l-6.95 2.25L12 21.2l-2.25-6.95L2.8 12l6.95-2.25L12 2.8Z" />
+<path d="m18.5 2 .75 2.25L21.5 5l-2.25.75L18.5 8l-.75-2.25L15.5 5l2.25-.75L18.5 2Z" />
+<path d="m5 15 .55 1.45L7 17l-1.45.55L5 19l-.55-1.45L3 17l1.45-.55L5 15Z" /></svg>
         </span>
         <span className="pc-ai-launcher-label">PayChase AI</span>
         <span className="pc-ai-launcher-state">{enabled ? 'Ready' : 'Preview'}</span>
       </button>
-    </div>
+    </div>,
+    document.body
   );
 }
+
+
+
+
+
+
+
+
+
+

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useAuth } from './AuthContext.js';
 import { authErrorMessage, getAuthGateState } from './access-policy.js';
 
@@ -9,7 +9,7 @@ export default function AuthGate({ children }) {
   if (gateState === 'loading') {
     return (
       <AuthShell>
-        <p className="auth-status">Checking your session…</p>
+        <p className="auth-status">Checking your sessionâ€¦</p>
       </AuthShell>
     );
   }
@@ -57,6 +57,7 @@ function AuthScreen({ configured }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -67,6 +68,7 @@ function AuthScreen({ configured }) {
     setNotice('');
     setPassword('');
     setConfirmPassword('');
+    setAgeConfirmed(false);
   }
 
   async function handleSubmit(event) {
@@ -87,6 +89,11 @@ function AuthScreen({ configured }) {
 
     if (mode === 'register' && password !== confirmPassword) {
       setError('Passwords do not match.');
+      return;
+    }
+
+    if (mode === 'register' && !ageConfirmed) {
+      setError('You must confirm that you are at least 18 years old to create a PayChase account.');
       return;
     }
 
@@ -186,6 +193,19 @@ function AuthScreen({ configured }) {
               minLength={6}
               required
             />
+
+            <label className="auth-age-confirmation">
+              <input
+                type="checkbox"
+                checked={ageConfirmed}
+                onChange={(event) => setAgeConfirmed(event.target.checked)}
+                required
+              />
+              <span>
+                I confirm that I am at least 18 years old. I understand
+                that PayChase is exclusively for adults aged 18 and older.
+              </span>
+            </label>
           </>
         )}
 
@@ -193,7 +213,7 @@ function AuthScreen({ configured }) {
         {notice && <p className="auth-notice">{notice}</p>}
 
         <button className="add-button" type="submit" disabled={submitting}>
-          {submitting ? 'Please wait…' : submitLabel}
+          {submitting ? 'Please waitâ€¦' : submitLabel}
         </button>
       </form>
 
@@ -287,3 +307,4 @@ function VerificationScreen() {
     </AuthShell>
   );
 }
+

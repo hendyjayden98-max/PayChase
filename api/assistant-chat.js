@@ -1,6 +1,6 @@
 import OpenAI from 'openai';
-import { getFirebaseAdmin, requireVerifiedUser } from '../server/firebase-admin.js';
 import { hasActiveSubscription, PaymentError } from '../server/payment-core.js';
+import { getFirebaseAdmin, requireVerifiedUser } from '../server/firebase-admin.js';
 import { readRequestBody, sendApiError } from '../server/http.js';
 import {
   AI_DISCLOSURE_VERSION,
@@ -26,11 +26,6 @@ export const config = {
   maxDuration: 20,
 };
 
-function activeSubscriptionRef(db, uid) {
-  return db.collection('customers').doc(uid)
-    .collection('subscriptions').doc('current');
-}
-
 export function createAssistantChatHandler({
   getAdmin = getFirebaseAdmin,
   verifyUser = requireVerifiedUser,
@@ -50,12 +45,21 @@ export function createAssistantChatHandler({
     try {
       const user = await verifyUser(req);
       const { db } = getAdmin();
-      const subscriptionSnapshot = await activeSubscriptionRef(db, user.uid).get();
+
+      const subscriptionSnapshot = await db.collection('customers')
+        .doc(user.uid)
+        .collection('subscriptions')
+        .doc('current')
+        .get();
+
       if (
         !subscriptionSnapshot.exists ||
         !hasActiveSubscription(subscriptionSnapshot.data())
       ) {
-        throw new PaymentError(403, 'An active subscription is required to use PayChase AI.');
+        throw new PaymentError(
+          403,
+          'An active verified PayChase subscription is required to use PayChase AI.'
+        );
       }
 
       if (req.method === 'GET') {
@@ -117,3 +121,4 @@ export function createAssistantChatHandler({
 }
 
 export default createAssistantChatHandler();
+

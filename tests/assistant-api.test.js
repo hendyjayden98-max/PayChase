@@ -1,14 +1,18 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAssistantChatHandler } from '../api/assistant-chat.js';
 import { createAssistantConsentHandler } from '../api/assistant-consent.js';
+import { createAssistantVoiceConsentHandler } from '../api/assistant-voice-consent.js';
+import { createAssistantVoiceSessionHandler } from '../api/assistant-voice-session.js';
 import {
   AI_DISCLOSURE_VERSION,
+  AI_VOICE_DISCLOSURE_VERSION,
   AI_LIMITS,
   collectCustomerContext,
   consumeAIRequestAllowance,
   createProviderIdempotencyKey,
   getAIAvailability,
+  getAIVoiceAvailability,
   parseAssistantRequest,
   selectCustomerDataSources,
 } from '../server/assistant-service.js';
@@ -739,3 +743,271 @@ test('consent requires the current disclosure and can be withdrawn server-side',
   assert.equal(documentStore.get(`${customerPath}/aiControls/consent`).consented, false);
   assert.equal(writes.every((path) => path === `${customerPath}/aiControls/consent`), true);
 });
+
+test('natural voice remains disabled unless separately enabled and privacy-approved', () => {
+  assert.equal(getAIVoiceAvailability(validEnv).available, false);
+
+  const enabledEnv = {
+    ...validEnv,
+    PAYCHASE_AI_VOICE_ENABLED: 'true',
+    PAYCHASE_AI_VOICE_PRIVACY_APPROVED: 'true',
+  };
+
+  assert.equal(getAIVoiceAvailability({
+    ...enabledEnv,
+    PAYCHASE_AI_VOICE_PRIVACY_APPROVED: 'false',
+  }).available, false);
+
+  assert.equal(getAIVoiceAvailability({
+    ...enabledEnv,
+    OPENAI_API_KEY: '',
+  }).available, false);
+
+  const availability = getAIVoiceAvailability(enabledEnv);
+  assert.equal(availability.available, true);
+  assert.equal(availability.model, 'gpt-realtime-2.1-mini');
+  assert.equal(availability.voice, 'marin');
+});
+
+test('voice consent GET reports availability and separate consent status', async () => {
+  const customerPath = `customers/${uid}`;
+  const voiceEnv = {
+    ...validEnv,
+    PAYCHASE_AI_VOICE_ENABLED: 'true',
+    PAYCHASE_AI_VOICE_PRIVACY_APPROVED: 'true',
+  };
+
+  const { db } = makeDb({
+    documents: {
+      [`${customerPath}/subscriptions/current`]: activeSubscription(),
+    },
+  });
+
+  const handler = createAssistantVoiceConsentHandler({
+    getAdmin: () => ({ db }),
+    verifyUser: async () => ({ uid }),
+    env: voiceEnv,
+  });
+
+  const response = makeResponse();
+  await handler(makeRequest('GET'), response);
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.available, true);
+  assert.equal(response.body.consented, false);
+  assert.equal(
+    response.body.disclosureVersion,
+    AI_VOICE_DISCLOSURE_VERSION
+  );
+});
+
+test('voice consent GET reports unavailable without privacy approval', async () => {
+  const customerPath = `customers/${uid}`;
+  const { db } = makeDb({
+    documents: {
+      [`${customerPath}/subscriptions/current`]: activeSubscription(),
+    },
+  });
+
+  const handler = createAssistantVoiceConsentHandler({
+    getAdmin: () => ({ db }),
+    verifyUser: async () => ({ uid }),
+    env: validEnv,
+  });
+
+  const response = makeResponse();
+  await handler(makeRequest('GET'), response);
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.available, false);
+  assert.equal(response.body.consented, false);
+});
+test('voice consent requires voice approval and remains separate from text consent', async () => {
+  const customerPath = `customers/${uid}`;
+  const voiceEnv = {
+    ...validEnv,
+    PAYCHASE_AI_VOICE_ENABLED: 'true',
+    PAYCHASE_AI_VOICE_PRIVACY_APPROVED: 'true',
+  };
+
+  const { db, documentStore } = makeDb({
+    documents: {
+      [`${customerPath}/subscriptions/current`]: activeSubscription(),
+      [`${customerPath}/aiControls/consent`]: {
+        consented: true,
+        disclosureVersion: AI_DISCLOSURE_VERSION,
+        consentedAt: new Date(),
+      },
+    },
+  });
+
+  const handler = createAssistantVoiceConsentHandler({
+    getAdmin: () => ({ db }),
+    verifyUser: async () => ({ uid }),
+    env: voiceEnv,
+  });
+
+  const accepted = makeResponse();
+  await handler(makeRequest('POST', {
+    action: 'accept',
+    disclosureVersion: AI_VOICE_DISCLOSURE_VERSION,
+  }), accepted);
+
+  assert.equal(accepted.statusCode, 200);
+  assert.equal(
+    documentStore.get(`${customerPath}/aiControls/voiceConsent`).consented,
+    true
+  );
+  assert.equal(
+    documentStore.get(`${customerPath}/aiControls/consent`).consented,
+    true
+  );
+
+  const withdrawn = makeResponse();
+  await handler(makeRequest('POST', { action: 'withdraw' }), withdrawn);
+
+  assert.equal(withdrawn.statusCode, 200);
+  assert.equal(
+    documentStore.get(`${customerPath}/aiControls/voiceConsent`).consented,
+    false
+  );
+  assert.equal(
+    documentStore.get(`${customerPath}/aiControls/consent`).consented,
+    true
+  );
+});
+
+test('voice consent cannot be accepted while voice privacy approval is disabled', async () => {
+  const customerPath = `customers/${uid}`;
+  const { db, documentStore } = makeDb({
+    documents: {
+      [`${customerPath}/subscriptions/current`]: activeSubscription(),
+    },
+  });
+
+  const handler = createAssistantVoiceConsentHandler({
+    getAdmin: () => ({ db }),
+    verifyUser: async () => ({ uid }),
+    env: validEnv,
+  });
+
+  const response = makeResponse();
+  await handler(makeRequest('POST', {
+    action: 'accept',
+    disclosureVersion: AI_VOICE_DISCLOSURE_VERSION,
+  }), response);
+
+  assert.equal(response.statusCode, 503);
+  assert.equal(
+    documentStore.has(`${customerPath}/aiControls/voiceConsent`),
+    false
+  );
+});
+test('voice consent can be withdrawn without an active subscription', async () => {
+  const customerPath = `customers/${uid}`;
+  const { db, documentStore } = makeDb({
+    documents: {
+      [`${customerPath}/aiControls/voiceConsent`]: {
+        consented: true,
+        disclosureVersion: AI_VOICE_DISCLOSURE_VERSION,
+        consentedAt: new Date(),
+      },
+    },
+  });
+
+  const handler = createAssistantVoiceConsentHandler({
+    getAdmin: () => ({ db }),
+    verifyUser: async () => ({ uid }),
+  });
+
+  const response = makeResponse();
+  await handler(makeRequest('POST', { action: 'withdraw' }), response);
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(
+    documentStore.get(`${customerPath}/aiControls/voiceConsent`).consented,
+    false
+  );
+});
+
+test('voice session creation requires approval, subscription and separate voice consent', async () => {
+  const customerPath = `customers/${uid}`;
+  const voiceEnv = {
+    ...validEnv,
+    PAYCHASE_AI_VOICE_ENABLED: 'true',
+    PAYCHASE_AI_VOICE_PRIVACY_APPROVED: 'true',
+  };
+  const { db, documentStore } = makeDb({
+    documents: {
+      [`${customerPath}/subscriptions/current`]: activeSubscription(),
+      [`${customerPath}/aiControls/voiceConsent`]: {
+        consented: true,
+        disclosureVersion: AI_VOICE_DISCLOSURE_VERSION,
+        consentedAt: new Date(),
+      },
+    },
+  });
+
+  let captured;
+  const handler = createAssistantVoiceSessionHandler({
+    getAdmin: () => ({ db }),
+    verifyUser: async () => ({ uid }),
+    env: voiceEnv,
+    createClient: () => ({
+      realtime: {
+        clientSecrets: {
+          async create(params, options) {
+            captured = { params, options };
+            return {
+              value: 'synthetic-short-lived-secret',
+              expires_at: 1890000000,
+            };
+          },
+        },
+      },
+    }),
+  });
+
+  const response = makeResponse();
+  await handler(makeRequest('POST', { action: 'create-session' }), response);
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.clientSecret, 'synthetic-short-lived-secret');
+  assert.equal(captured.params.session.type, 'realtime');
+  assert.equal(captured.params.session.model, 'gpt-realtime-2.1-mini');
+  assert.deepEqual(captured.params.session.output_modalities, ['audio']);
+  assert.equal(captured.params.session.audio.output.voice, 'marin');
+  assert.equal(captured.params.expires_after.seconds, 60);
+  assert.equal(
+    documentStore.get(`${customerPath}/aiControls/voiceRateLimit`).minuteCount,
+    1
+  );
+});
+
+test('voice session creation is blocked without separate voice consent', async () => {
+  const customerPath = `customers/${uid}`;
+  const { db } = makeDb({
+    documents: {
+      [`${customerPath}/subscriptions/current`]: activeSubscription(),
+    },
+  });
+
+  const handler = createAssistantVoiceSessionHandler({
+    getAdmin: () => ({ db }),
+    verifyUser: async () => ({ uid }),
+    env: {
+      ...validEnv,
+      PAYCHASE_AI_VOICE_ENABLED: 'true',
+      PAYCHASE_AI_VOICE_PRIVACY_APPROVED: 'true',
+    },
+    createClient: () => {
+      throw new Error('OpenAI must not be contacted without voice consent.');
+    },
+  });
+
+  const response = makeResponse();
+  await handler(makeRequest('POST', { action: 'create-session' }), response);
+
+  assert.equal(response.statusCode, 403);
+});
+

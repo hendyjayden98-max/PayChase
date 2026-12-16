@@ -1,4 +1,4 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
@@ -24,48 +24,68 @@ function makeStorage(initial = {}) {
   };
 }
 
-test('all eight themes can be applied and persisted', () => {
+test('Electric Storm is the only available appearance', () => {
+  assert.equal(DEFAULT_THEME, 'electric-storm');
+  assert.equal(THEMES.length, 1);
+  assert.equal(THEMES[0].id, DEFAULT_THEME);
+});
+
+test('all saved appearance values resolve to Electric Storm', () => {
+  const previousThemes = [
+    'emerald-green',
+    'deep-sea-blue',
+    'aurora-purple',
+    'midnight-black',
+    'arctic-white',
+    'sunset-amber',
+    'slate-grey',
+    'rose-gold',
+    'dark',
+    'light',
+    'unknown',
+    undefined,
+  ];
+
+  for (const previousTheme of previousThemes) {
+    assert.equal(normalizeAppearance(previousTheme), DEFAULT_THEME);
+  }
+});
+
+test('Electric Storm can be applied and persisted', () => {
   const root = makeRoot();
   const storage = makeStorage();
 
-  assert.equal(THEMES.length, 8);
-  assert.equal(new Set(THEMES.map(({ id }) => id)).size, 8);
-
-  for (const { id } of THEMES) {
-    assert.equal(applyAppearance(id, root), id);
-    assert.equal(root.dataset.theme, id);
-    assert.equal(persistAppearance(id, storage), true);
-    assert.equal(readSavedAppearance(storage), id);
-  }
-
-  assert.equal(
-    storage.values.get(APPEARANCE_STORAGE_KEY),
-    THEMES[THEMES.length - 1].id
-  );
+  assert.equal(applyAppearance('emerald-green', root), DEFAULT_THEME);
+  assert.equal(root.dataset.theme, DEFAULT_THEME);
+  assert.equal(persistAppearance('rose-gold', storage), true);
+  assert.equal(readSavedAppearance(storage), DEFAULT_THEME);
+  assert.equal(storage.values.get(APPEARANCE_STORAGE_KEY), DEFAULT_THEME);
 });
 
-test('every theme has its own centralized palette and background tokens', () => {
+test('old saved preferences migrate to Electric Storm', () => {
+  const storage = makeStorage({ [APPEARANCE_STORAGE_KEY]: 'arctic-white' });
+
+  assert.equal(readSavedAppearance(storage), DEFAULT_THEME);
+});
+
+test('Electric Storm has its own complete CSS palette', () => {
   const styles = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const themeBlock = styles.match(
+    /\[data-theme="electric-storm"\]\s*\{([^}]*)\}/
+  );
 
-  for (const { id } of THEMES) {
-    const themeBlock = styles.match(
-      new RegExp(`\\[data-theme="${id}"\\]\\s*\\{([^}]*)\\}`)
-    );
-    assert.ok(themeBlock, `missing CSS palette for ${id}`);
-    for (const token of ['--background-art:', '--accent-color:', '--text-primary:']) {
-      assert.ok(themeBlock[1].includes(token), `missing ${token} for ${id}`);
-    }
+  assert.ok(themeBlock, 'missing Electric Storm CSS palette');
+
+  for (const token of [
+    '--background-art:',
+    '--accent-color:',
+    '--accent-rgb:',
+    '--text-primary:',
+    '--surface-bg:',
+    '--ai-panel-bg:',
+  ]) {
+    assert.ok(themeBlock[1].includes(token), `missing ${token}`);
   }
-});
-
-test('legacy dark and light preferences map to their closest named themes', () => {
-  const storage = makeStorage({ [APPEARANCE_STORAGE_KEY]: 'dark' });
-
-  assert.equal(normalizeAppearance('dark'), 'emerald-green');
-  assert.equal(normalizeAppearance('light'), 'arctic-white');
-  assert.equal(readSavedAppearance(storage), 'emerald-green');
-  assert.equal(normalizeAppearance('unknown'), DEFAULT_THEME);
-  assert.equal(normalizeAppearance(undefined), DEFAULT_THEME);
 });
 
 test('unavailable browser storage falls back without hiding unrelated errors', () => {
@@ -83,7 +103,7 @@ test('unavailable browser storage falls back without hiding unrelated errors', (
   };
 
   assert.equal(readSavedAppearance(restrictedStorage), null);
-  assert.equal(persistAppearance('rose-gold', restrictedStorage), false);
+  assert.equal(persistAppearance('electric-storm', restrictedStorage), false);
   assert.throws(
     () => readSavedAppearance({ getItem() { throw new Error('unexpected'); } }),
     /unexpected/
